@@ -5,2008 +5,1237 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="一一的奇幻世界" />
-  <title>一一的成长奇幻世界 · AI 语音陪教版</title>
+  <meta name="apple-mobile-web-app-title" content="一一的奇幻课堂" />
+  <title>一一的奇幻课堂 · AI 实时语音陪教</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <style>
-    @keyframes floatSlow {
-      0%, 100% { transform: translateY(0px) rotate(0deg); }
-      50% { transform: translateY(-7px) rotate(2deg); }
-    }
-    @keyframes popIn {
-      0% { transform: scale(0.86); opacity: 0; }
-      70% { transform: scale(1.03); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    @keyframes pulseRing {
-      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
-      70% { transform: scale(1.05); box-shadow: 0 0 0 16px rgba(239, 68, 68, 0); }
-      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-    }
-    @keyframes confettiFall {
-      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-      100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
-    }
-    .animate-float { animation: floatSlow 3.6s ease-in-out infinite; }
-    .animate-pop { animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
-    .mic-listening { animation: pulseRing 1.3s infinite; }
-    .confetti-piece {
-      position: fixed;
-      top: -16px;
-      z-index: 9999;
+    @keyframes floatSoft { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
+    @keyframes happyJump { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-16px) scale(1.06); } 65% { transform: translateY(-4px) scale(0.98); } }
+    @keyframes giggleShake { 0%, 100% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-7deg) scale(1.05); } 50% { transform: rotate(7deg) scale(1.05); } 75% { transform: rotate(-4deg) scale(1.02); } }
+    @keyframes wavePulse { 0% { transform: scale(0.92); opacity: 0.75; } 70% { transform: scale(1.26); opacity: 0; } 100% { transform: scale(1.3); opacity: 0; } }
+    @keyframes popIn { 0% { transform: scale(0.88); opacity: 0; } 70% { transform: scale(1.03); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes confettiFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(520deg); opacity: 0; } }
+    .anim-float { animation: floatSoft 3.2s ease-in-out infinite; }
+    .anim-jump { animation: happyJump 0.65s ease-in-out; }
+    .anim-giggle { animation: giggleShake 0.5s ease-in-out; }
+    .anim-pop { animation: popIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .wave-ring {
+      position: absolute; inset: -10px; border-radius: 9999px;
+      border: 4px solid rgba(16, 185, 129, 0.6);
+      animation: wavePulse 1.5s ease-out infinite;
       pointer-events: none;
-      animation: confettiFall 2.2s ease-in forwards;
     }
-    /* Theme palettes */
-    .theme-forest {
-      --bg-grad: linear-gradient(160deg, #ecfdf5 0%, #d1fae5 45%, #fef9c3 100%);
-      --card-bg: rgba(255, 255, 255, 0.93);
-      --accent: #059669;
-      --accent-soft: #d1fae5;
-      --accent-text: #065f46;
-      --hero-grad: linear-gradient(135deg, #10b981 0%, #34d399 55%, #fbbf24 100%);
-      --text-main: #1f2937;
-      --text-sub: #4b5563;
-      --border-soft: #a7f3d0;
+    .confetti-piece {
+      position: fixed; top: -18px; z-index: 9999; pointer-events: none;
+      animation: confettiFall 2.1s ease-in forwards;
     }
-    .theme-garden {
-      --bg-grad: linear-gradient(160deg, #fdf2f8 0%, #fce7f3 48%, #f3e8ff 100%);
-      --card-bg: rgba(255, 255, 255, 0.93);
-      --accent: #db2777;
-      --accent-soft: #fce7f3;
-      --accent-text: #9d174d;
-      --hero-grad: linear-gradient(135deg, #ec4899 0%, #f472b6 55%, #c084fc 100%);
-      --text-main: #1f2937;
-      --text-sub: #4b5563;
-      --border-soft: #fbcfe8;
+    /* Authentic Grade 1 Mi-Zi-Ge (米字格) */
+    .mizi-grid {
+      background-color: #fffdf7;
+      background-image:
+        linear-gradient(to right, transparent 49.3%, rgba(239, 68, 68, 0.35) 49.3%, rgba(239, 68, 68, 0.35) 50.7%, transparent 50.7%),
+        linear-gradient(to bottom, transparent 49.3%, rgba(239, 68, 68, 0.35) 49.3%, rgba(239, 68, 68, 0.35) 50.7%, transparent 50.7%),
+        linear-gradient(45deg, transparent 49.5%, rgba(239, 68, 68, 0.2) 49.5%, rgba(239, 68, 68, 0.2) 50.5%, transparent 50.5%),
+        linear-gradient(-45deg, transparent 49.5%, rgba(239, 68, 68, 0.2) 49.5%, rgba(239, 68, 68, 0.2) 50.5%, transparent 50.5%);
     }
-    .theme-space {
-      --bg-grad: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
-      --card-bg: rgba(30, 41, 59, 0.9);
-      --accent: #818cf8;
-      --accent-soft: rgba(129, 140, 248, 0.22);
-      --accent-text: #e0e7ff;
-      --hero-grad: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #06b6d4 100%);
-      --text-main: #f8fafc;
-      --text-sub: #cbd5e1;
-      --border-soft: rgba(148, 163, 184, 0.3);
+    /* Tactile storybook buttons */
+    .btn-3d {
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.14);
     }
-    .theme-town {
-      --bg-grad: linear-gradient(160deg, #fffbeb 0%, #ffedd5 50%, #fef3c7 100%);
-      --card-bg: rgba(255, 255, 255, 0.94);
-      --accent: #ea580c;
-      --accent-soft: #ffedd5;
-      --accent-text: #9a3412;
-      --hero-grad: linear-gradient(135deg, #f97316 0%, #fb923c 55%, #facc15 100%);
-      --text-main: #1f2937;
-      --text-sub: #4b5563;
-      --border-soft: #fed7aa;
+    .btn-3d:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.14);
     }
-    body {
-      background: var(--bg-grad);
-      color: var(--text-main);
-      min-height: 100vh;
-      transition: background 0.5s ease, color 0.3s ease;
+    .theme-forest { --bg: linear-gradient(165deg, #edf9f1 0%, #ddf4e6 50%, #fdf8e7 100%); --hero: linear-gradient(135deg, #22c55e, #10b981, #fbbf24); }
+    .theme-garden { --bg: linear-gradient(165deg, #fdf2f8 0%, #fce7f3 50%, #f5f3ff 100%); --hero: linear-gradient(135deg, #ec4899, #f472b6, #a855f7); }
+    .theme-space  { --bg: linear-gradient(165deg, #eef2ff 0%, #e0e7ff 50%, #f0f9ff 100%); --hero: linear-gradient(135deg, #4f46e5, #6366f1, #06b6d4); }
+    .theme-town   { --bg: linear-gradient(165deg, #fffbeb 0%, #ffedd5 50%, #fef3c7 100%); --hero: linear-gradient(135deg, #f97316, #fb923c, #facc15); }
+    body { background: var(--bg); min-height: 100vh; color: #1e293b; }
+    .book-card {
+      background: #fffdf8;
+      border: 3px solid rgba(255, 255, 255, 0.95);
+      box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
     }
-    .glass-card {
-      background: var(--card-bg);
-      border: 2px solid var(--border-soft);
-      backdrop-filter: blur(10px);
-    }
-    .island-card {
-      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
-    }
-    .island-card:hover { transform: translateY(-4px) scale(1.015); }
-    .island-card:active { transform: scale(0.98); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="theme-forest antialiased selection:bg-amber-200 selection:text-amber-900">
-  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-28">
-    <!-- Top Header -->
-    <header class="glass-card rounded-3xl p-3 sm:p-4 shadow-sm mb-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand & Companion -->
-        <div class="flex items-center gap-3 min-w-0">
-          <button onclick="openAIChat()" title="点我和AI小伙伴聊天"
-            class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl flex items-center justify-center text-3xl sm:text-4xl shadow-inner shrink-0 transition-transform active:scale-90 relative"
-            style="background: var(--accent-soft);">
-            <span id="companion-emoji" class="animate-float inline-block">🦌</span>
-            <span id="ai-online-dot" class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white bg-amber-400" title="AI 状态"></span>
-          </button>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight truncate">一一的成长奇幻世界</h1>
-              <span id="companion-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"
-                style="background: var(--accent-soft); color: var(--accent-text);">露露小鹿陪你玩</span>
-            </div>
-            <p id="header-greeting" class="text-xs sm:text-sm mt-0.5 truncate" style="color: var(--text-sub);">
-              一一你好呀！随时点右下角麦克风，就能和我说话哦～
-            </p>
-          </div>
+<body class="theme-forest antialiased selection:bg-amber-200">
+  <div id="app" class="max-w-5xl mx-auto px-3 sm:px-5 py-3 sm:py-5 pb-16">
+    <!-- Top Compact Storybook Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <button onclick="navigate('home')" class="flex items-center gap-2.5 bg-white/85 px-3.5 py-2 rounded-full shadow-sm border border-white hover:scale-[1.02] transition">
+        <span class="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center text-xl">👧</span>
+        <div class="text-left leading-tight">
+          <div class="font-extrabold text-sm sm:text-base text-slate-800">一一 <span class="text-[11px] font-bold text-emerald-600 ml-1">一年级同步</span></div>
+          <div class="text-[11px] font-bold text-amber-600">⭐ <span id="hdr-stars">0</span> · 已认 <span id="hdr-learned">0</span>/280字</div>
         </div>
+      </button>
 
-        <!-- Stats & Controls -->
-        <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="openTreasureModal()"
-            class="flex items-center gap-1.5 px-3 py-1.5 rounded-2xl font-extrabold text-sm shadow-sm transition hover:scale-105 bg-amber-100 text-amber-800 border border-amber-300">
-            <span>⭐</span>
-            <span id="star-count">0</span>
-            <span class="text-xs font-semibold hidden sm:inline">藏宝屋</span>
-          </button>
-
-          <button onclick="toggleSound()" id="sound-btn"
-            class="flex items-center gap-1 px-3 py-1.5 rounded-2xl text-xs sm:text-sm font-bold border transition"
-            style="background: var(--accent-soft); color: var(--accent-text); border-color: var(--border-soft);">
-            <span id="sound-icon">🔊</span>
-            <span id="sound-label">语音开</span>
-          </button>
-
-          <button onclick="openVoiceModal()" title="更换好听的声音"
-            class="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl text-xs font-bold bg-purple-100 text-purple-800 border border-purple-300 hover:scale-105 transition">
-            <span>🎙️</span>
-            <span>换声音</span>
-          </button>
-
-          <button onclick="triggerEyeCareManual()" title="护眼小管家"
-            class="flex items-center gap-1 px-2.5 py-1.5 rounded-2xl text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-            <span>👀</span>
-            <span id="eye-timer-display">15:00</span>
-          </button>
-
-          <button onclick="openParentGate()"
-            class="px-2.5 py-1.5 rounded-2xl text-xs font-bold border opacity-90 hover:opacity-100 transition"
-            style="border-color: var(--border-soft); color: var(--text-sub);">
-            👩‍👧 家长与AI设置
-          </button>
-        </div>
-      </div>
-
-      <!-- Theme Switcher Bar -->
-      <div class="mt-3 pt-3 border-t flex items-center gap-2 overflow-x-auto no-scrollbar" style="border-color: var(--border-soft);">
-        <span class="text-xs font-bold shrink-0" style="color: var(--text-sub);">🎨 切换世界：</span>
-        <button onclick="setTheme('forest')" data-theme-btn="forest" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border">🌲 魔法森林</button>
-        <button onclick="setTheme('garden')" data-theme-btn="garden" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border">🌸 秘密花园</button>
-        <button onclick="setTheme('space')" data-theme-btn="space" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border">🚀 星空探险</button>
-        <button onclick="setTheme('town')" data-theme-btn="town" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition border">🏡 动物小镇</button>
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="openProgressModal()" class="px-3 py-2 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs border border-amber-300 shadow-sm hover:scale-105 transition">
+          📊 280字图谱
+        </button>
+        <button onclick="triggerEyeCare()" class="px-2.5 py-2 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-300 shadow-sm">
+          👀 <span id="eye-clock">15:00</span>
+        </button>
+        <button onclick="openParentGate()" class="px-3 py-2 rounded-full bg-white/90 text-slate-700 font-extrabold text-xs border border-slate-200 shadow-sm hover:bg-white transition">
+          ⚙️ 家长与AI
+        </button>
       </div>
     </header>
 
-    <!-- Main View Container -->
-    <main id="main-view"></main>
-  </div>
+    <!-- ===================================================== -->
+    <!-- Centerpiece: Interactive Cartoon Buddy + Live Call    -->
+    <!-- ===================================================== -->
+    <section class="book-card rounded-[32px] p-4 sm:p-5 mb-4">
+      <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
+        <!-- Animated Interactive SVG Cartoon Avatar -->
+        <div class="relative shrink-0">
+          <div id="avatar-wave" class="wave-ring hidden"></div>
+          <button id="cartoon-btn" onclick="petCartoon()" title="点一点和小伙伴互动"
+            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-inner relative overflow-visible transition-transform active:scale-95 border-4 border-white"
+            style="background: var(--hero);">
+            <div id="cartoon-svg-wrap" class="w-24 h-24 sm:w-28 sm:h-28 anim-float"></div>
+            <span id="cartoon-reaction" class="absolute -top-2 -right-2 text-2xl hidden">💖</span>
+          </button>
+        </div>
 
-  <!-- ================================================= -->
-  <!-- Always-On Floating AI Voice Companion Button      -->
-  <!-- ================================================= -->
-  <div id="ai-fab-wrap" class="fixed bottom-4 right-4 z-40 flex items-center gap-2">
-    <button onclick="openAIChat()"
-      class="flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full shadow-2xl border-2 border-white text-white font-extrabold text-sm sm:text-base transition transform hover:scale-105 active:scale-95"
-      style="background: var(--hero-grad);">
-      <span id="fab-emoji" class="text-2xl animate-float">🦌</span>
-      <span class="flex flex-col text-left leading-tight">
-        <span id="fab-title">和露露说话</span>
-        <span class="text-[11px] font-normal opacity-95">🎤 随时语音陪聊</span>
-      </span>
-    </button>
-  </div>
-
-  <!-- ================================================= -->
-  <!-- Context-Aware AI Companion Chat Drawer            -->
-  <!-- ================================================= -->
-  <div id="ai-chat-panel" class="fixed bottom-3 right-3 left-3 sm:left-auto sm:w-[400px] z-50 hidden flex-col rounded-3xl shadow-2xl border-2 border-white overflow-hidden bg-white text-slate-800 max-h-[82vh] animate-pop">
-    <!-- Chat Header -->
-    <div class="p-3.5 text-white flex items-center justify-between gap-2" style="background: var(--hero-grad);">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span id="chat-companion-emoji" class="text-3xl">🦌</span>
-        <div class="min-w-0">
-          <div class="font-extrabold text-sm sm:text-base flex items-center gap-1.5">
-            <span id="chat-companion-name">露露小鹿 AI 陪教</span>
-            <span id="chat-mode-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-white/25 font-bold">Gemini</span>
+        <!-- Speech Bubble & Hands-Free Call Controls -->
+        <div class="flex-1 w-full min-w-0 text-center sm:text-left">
+          <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2 flex-wrap justify-center">
+              <span id="char-name" class="font-extrabold text-base sm:text-lg text-slate-800">露露小鹿</span>
+              <span id="live-status-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                ⚪ 未通话 · 点绿色按钮实时连线
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 bg-slate-100/80 px-2 py-1 rounded-full">
+              <span class="text-[11px] font-bold text-slate-500">换伙伴</span>
+              <button onclick="setCharacter('forest')" title="露露小鹿" class="w-7 h-7 rounded-full text-sm bg-emerald-100 hover:scale-110 transition">🦌</button>
+              <button onclick="setCharacter('garden')" title="朵朵小兔" class="w-7 h-7 rounded-full text-sm bg-pink-100 hover:scale-110 transition">🐰</button>
+              <button onclick="setCharacter('space')"  title="波波小熊" class="w-7 h-7 rounded-full text-sm bg-indigo-100 hover:scale-110 transition">🐻</button>
+              <button onclick="setCharacter('town')"   title="米粒小狐" class="w-7 h-7 rounded-full text-sm bg-orange-100 hover:scale-110 transition">🦊</button>
+            </div>
           </div>
-          <div id="chat-context-pill" class="text-[11px] opacity-95 truncate">📍 正在：成长地图首页</div>
+
+          <!-- Warm Speech Bubble -->
+          <div id="live-bubble" class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200/80 text-slate-800 text-xs sm:text-sm font-bold leading-relaxed mb-3">
+            一一你好呀！点下面绿色按钮接通电话，你翻到哪一页我都看得见，不用按按钮直接跟我聊天哦！
+          </div>
+
+          <!-- Live Call + Voice Controls -->
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+            <button id="live-call-btn" onclick="toggleGeminiLiveCall()"
+              class="btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500">
+              <span id="live-call-icon" class="text-lg">📞</span>
+              <span id="live-call-text">连线露露小老师（免按键实时说）</span>
+            </button>
+            <button onclick="openVoiceConfig()" class="btn-3d px-4 py-3 rounded-full bg-purple-100 text-purple-900 font-extrabold text-xs sm:text-sm border border-purple-200">
+              🎙️ 换声线
+            </button>
+          </div>
         </div>
       </div>
-      <button onclick="closeAIChat()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 font-extrabold flex items-center justify-center shrink-0">✕</button>
-    </div>
+    </section>
 
-    <!-- Messages List -->
-    <div id="chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 min-h-[200px] max-h-[44vh]">
-    </div>
+    <!-- Folder-Style Pastel Subject Tabs -->
+    <nav class="flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar px-1 mb-[-2px] relative z-10">
+      <button onclick="navigate('home')" data-nav="home" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🏠 今日探险</button>
+      <button onclick="navigate('hanzi')" data-nav="hanzi" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🌱 识字 280</button>
+      <button onclick="navigate('chinese_more')" data-nav="chinese_more" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🎵 拼音与古诗</button>
+      <button onclick="navigate('math')" data-nav="math" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🔢 趣味数学</button>
+      <button onclick="navigate('english')" data-nav="english" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🇬🇧 快乐英语</button>
+    </nav>
 
-    <!-- Quick Prompts for 5-6yo -->
-    <div id="chat-quick-chips" class="px-3 pt-2 pb-1 bg-white border-t border-slate-100 flex gap-1.5 overflow-x-auto no-scrollbar">
-    </div>
+    <!-- Main Storybook Learning Stage -->
+    <main id="stage" class="book-card rounded-[28px] rounded-tl-xl p-4 sm:p-6 relative z-0"></main>
+  </div>
 
-    <!-- Voice & Text Input Bar -->
-    <div class="p-3 bg-white border-t border-slate-100 space-y-2.5">
-      <div class="flex items-center gap-2">
-        <button onclick="toggleSpeechLang()" id="speech-lang-btn"
-          class="px-2.5 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-extrabold shrink-0 hover:bg-slate-200 transition"
-          title="切换听中文还是听英文">
-          听中文
-        </button>
-        <input id="chat-input" type="text" placeholder="或在这里打字告诉小伙伴..."
-          onkeydown="if(event.key==='Enter') sendChatInput()"
-          class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-indigo-400" />
-        <button onclick="sendChatInput()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-sm font-extrabold shrink-0 hover:bg-indigo-700 transition">发送</button>
-      </div>
-
-      <!-- Giant Kid-Friendly Voice Button -->
-      <button id="big-mic-btn" onclick="toggleVoiceRecognition()"
-        class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-amber-500 text-white font-extrabold text-base shadow-md flex items-center justify-center gap-2 transition active:scale-95">
-        <span id="mic-btn-icon" class="text-xl">🎤</span>
-        <span id="mic-btn-text">点一下开始说话，小伙伴在听哦</span>
-      </button>
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="px-5 py-3 rounded-full shadow-xl font-extrabold text-sm bg-amber-400 text-amber-950 border-2 border-white anim-pop flex items-center gap-2">
+      <span id="toast-ico">🎉</span><span id="toast-msg">一一真棒！</span>
     </div>
   </div>
 
-  <!-- Companion Floating Feedback Toast -->
-  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden">
-    <div class="px-5 py-3 rounded-full shadow-xl font-bold text-sm sm:text-base flex items-center gap-2 bg-amber-400 text-amber-950 border-2 border-white animate-pop">
-      <span id="toast-icon">🎉</span>
-      <span id="toast-text">一一真棒！</span>
-    </div>
-  </div>
-
-  <!-- Modal Backdrop -->
+  <!-- Modal -->
   <div id="modal-root" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
-    <div id="modal-box" class="w-full max-w-lg rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[90vh] overflow-y-auto animate-pop bg-white text-slate-800">
-    </div>
+    <div id="modal-box" class="w-full max-w-2xl rounded-3xl p-5 sm:p-6 shadow-2xl max-h-[88vh] overflow-y-auto anim-pop bg-white text-slate-800"></div>
   </div>
 
-  <!-- Eye Care Rest Overlay -->
+  <!-- Eye Care Overlay -->
   <div id="eyecare-overlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-6 text-center bg-emerald-900/95 text-white backdrop-blur-md">
-    <div class="text-7xl mb-4 animate-float" id="eyecare-emoji">🦌</div>
-    <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">小眼睛休息时间到啦！</h2>
-    <p class="text-emerald-100 text-base sm:text-lg max-w-md mb-6">
-      一一，我们已经开心探险 15 分钟啦！现在站起来，看看窗外远方的绿树或天空，伸个大大的懒腰吧～
-    </p>
-    <div class="w-28 h-28 rounded-full border-4 border-emerald-300 flex items-center justify-center text-3xl font-extrabold mb-6 bg-emerald-800/60">
-      <span id="rest-countdown">20</span>s
-    </div>
-    <button onclick="closeEyeCare()" class="px-6 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-base shadow-lg hover:bg-amber-300 transition">
-      👀 我看远方休息好啦！继续玩
-    </button>
+    <div class="text-7xl mb-4 anim-float">👀</div>
+    <h2 class="text-2xl sm:text-3xl font-extrabold mb-2">小眼睛休息一下吧！</h2>
+    <p class="text-emerald-100 text-base max-w-md mb-6">一一已经认真玩学 15 分钟啦！站起来看看窗外远处的天空或绿树，数到 20 再回来哦～</p>
+    <div class="w-24 h-24 rounded-full border-4 border-emerald-300 flex items-center justify-center text-3xl font-extrabold mb-6"><span id="rest-sec">20</span>s</div>
+    <button onclick="closeEyeCare()" class="px-6 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-base shadow-lg">看远方休息好啦！继续玩</button>
   </div>
 
   <script>
-    // ==========================================
-    // 1. Themes, AI Provider Presets & State
-    // ==========================================
-    const THEMES = {
-      forest: {
-        id: 'forest', name: '魔法森林', companionName: '露露小鹿', shortName: '露露', emoji: '🦌',
-        badge: '露露小鹿陪你玩',
-        greeting: '一一你好呀！随时点右下角麦克风，就能和露露聊天哦！',
-        deco: '🌲🍄🦋✨', heroTitle: '魔法森林成长地图',
-        heroSub: '一边闯关，一边随时和露露语音聊天，快乐又扎实！'
-      },
-      garden: {
-        id: 'garden', name: '秘密花园', companionName: '朵朵小兔', shortName: '朵朵', emoji: '🐰',
-        badge: '朵朵小兔陪你玩',
-        greeting: '一一小公主你好呀！有什么想问朵朵的，直接开口说吧！',
-        deco: '🌸🌷🦋🎀', heroTitle: '童话秘密花园',
-        heroSub: '用好奇心和好习惯，让一一的花园开满彩虹花吧！'
-      },
-      space: {
-        id: 'space', name: '星空探险', companionName: '波波宇航熊', shortName: '波波', emoji: '🐻‍❄️',
-        badge: '波波宇航熊陪你飞',
-        greeting: '小小宇航员一一！呼叫波波，我们一起探索宇宙和知识星球！',
-        deco: '🚀🪐⭐🌙', heroTitle: '小小宇航员星际图',
-        heroSub: '收集宇宙能量星，点亮属于一一的梦幻星系！'
-      },
-      town: {
-        id: 'town', name: '动物小镇', companionName: '米粒小狐', shortName: '米粒', emoji: '🦊',
-        badge: '米粒小狐陪你玩',
-        greeting: '早安一一！米粒最喜欢听你当小老师讲故事啦！',
-        deco: '🏡🌻🐾🎈', heroTitle: '暖心动物小镇',
-        heroSub: '和小动物邻居们一起学本领、养成棒棒的生活习惯！'
-      }
+    // =========================================================================
+    // 1. Official 2024 统编版一年级上册《识字表》完整 280 字 (河北衡水同步)
+    // =========================================================================
+    const GRADE1_LESSONS = [
+      { id: 's1', unit: '第一单元·识字', title: '1 天地人', raw: '天:tiān 地:dì 人:rén 你:nǐ 我:wǒ 他:tā' },
+      { id: 's2', unit: '第一单元·识字', title: '2 金木水火土', raw: '一:yī 二:èr 三:sān 四:sì 五:wǔ 上:shàng 下:xià' },
+      { id: 's3', unit: '第一单元·识字', title: '3 口耳目手足', raw: '口:kǒu 耳:ěr 目:mù 手:shǒu 足:zú 站:zhàn 坐:zuò' },
+      { id: 's4', unit: '第一单元·识字', title: '4 日月山川', raw: '日:rì 月:yuè 山:shān 川:chuān 水:shuǐ 火:huǒ 田:tián 禾:hé' },
+      { id: 'y1', unit: '第一单元·识字', title: '语文园地一', raw: '六:liù 七:qī 八:bā 九:jiǔ 十:shí' },
+      { id: 'p3', unit: '汉语拼音', title: '拼音3 b p m f', raw: '爸:bà 妈:mā' },
+      { id: 'p4', unit: '汉语拼音', title: '拼音4 d t n l', raw: '大:dà 马:mǎ 路:lù 土:tǔ' },
+      { id: 'y2', unit: '汉语拼音', title: '语文园地二', raw: '本:běn 学:xué 校:xiào 班:bān 级:jí 姓:xìng 名:míng 王:wáng' },
+      { id: 'p5', unit: '汉语拼音', title: '拼音5 g k h', raw: '哥:gē 弟:dì 画:huà 花:huā' },
+      { id: 'p6', unit: '汉语拼音', title: '拼音6 j q x', raw: '打:dǎ 棋:qí 积:jī 木:mù' },
+      { id: 'p7', unit: '汉语拼音', title: '拼音7 z c s', raw: '字:zì 词:cí 句:jù 子:zǐ' },
+      { id: 'p8', unit: '汉语拼音', title: '拼音8 zh ch sh r', raw: '桌:zhuō 纸:zhǐ 读:dú 书:shū' },
+      { id: 'p9', unit: '汉语拼音', title: '拼音9 y w', raw: '鱼:yú 鸭:yā 乌:wū 鸦:yā' },
+      { id: 'y3', unit: '汉语拼音', title: '语文园地三', raw: '午:wǔ 星:xīng 期:qī 语:yǔ 文:wén 数:shù 写:xiě 会:huì' },
+      { id: 'p10', unit: '汉语拼音', title: '拼音10 ai ei ui', raw: '白:bái 菜:cài 西:xī 瓜:guā 果:guǒ' },
+      { id: 'p11', unit: '汉语拼音', title: '拼音11 ao ou iu', raw: '小:xiǎo 桥:qiáo 流:liú 柳:liǔ' },
+      { id: 'p12', unit: '汉语拼音', title: '拼音12 ie üe er', raw: '开:kāi 雪:xuě 夜:yè 色:sè 美:měi' },
+      { id: 'p13', unit: '汉语拼音', title: '拼音13 an en in un ün', raw: '蓝:lán 云:yún 草:cǎo 原:yuán' },
+      { id: 'p14', unit: '汉语拼音', title: '拼音14 ang eng ing ong', raw: '冰:bīng 自:zì 行:xíng 车:chē' },
+      { id: 'y4', unit: '汉语拼音', title: '语文园地四', raw: '晚:wǎn 昨:zuó 今:jīn 明:míng 个:gè 这:zhè 去:qù 年:nián' },
+      { id: 'r1', unit: '阅读单元', title: '1 秋天', raw: '秋:qiū 气:qì 了:le 树:shù 叶:yè 黄:huáng 片:piàn 从:cóng 来:lái 飞:fēi' },
+      { id: 'r2', unit: '阅读单元', title: '2 江南', raw: '江:jiāng 南:nán 可:kě 采:cǎi 莲:lián 戏:xì 间:jiān 东:dōng 北:běi' },
+      { id: 'r3', unit: '阅读单元', title: '3 雪地里的小画家', raw: '的:de 家:jiā 鸡:jī 竹:zhú 牙:yá 用:yòng 几:jǐ 步:bù 没:méi 参:cān 加:jiā' },
+      { id: 'r4', unit: '阅读单元', title: '4 四季', raw: '鸟:niǎo 说:shuō 是:shì 春:chūn 青:qīng 蛙:wā 夏:xià 着:zhe 皮:pí 地:de 就:jiù 冬:dōng' },
+      { id: 'y5', unit: '阅读单元', title: '语文园地五', raw: '男:nán 女:nǚ 关:guān 正:zhèng 反:fǎn 先:xiān 后:hòu 内:nèi 外:wài' },
+      { id: 's5', unit: '识字单元二', title: '5 对韵歌', raw: '对:duì 歌:gē 雨:yǔ 风:fēng 虫:chóng 清:qīng 绿:lǜ 桃:táo 红:hóng' },
+      { id: 's6', unit: '识字单元二', title: '6 日月明', raw: '力:lì 尖:jiān 尘:chén 众:zhòng 双:shuāng 林:lín 森:sēn 不:bù 条:tiáo 心:xīn 金:jīn' },
+      { id: 's7', unit: '识字单元二', title: '7 小书包', raw: '包:bāo 尺:chǐ 作:zuò 业:yè 笔:bǐ 刀:dāo 宝:bǎo 贝:bèi 少:shǎo 课:kè 早:zǎo' },
+      { id: 's8', unit: '识字单元二', title: '8 升国旗', raw: '升:shēng 国:guó 旗:qí 中:zhōng 们:men 声:shēng 起:qǐ 多:duō 么:me 向:xiàng 立:lì' },
+      { id: 'y6', unit: '识字单元二', title: '语文园地六', raw: '老:lǎo 师:shī 工:gōng 厂:chǎng 医:yī 院:yuàn 生:shēng 门:mén 卫:wèi' },
+      { id: 'r5', unit: '阅读单元二', title: '5 小小的船', raw: '船:chuán 弯:wān 儿:ér 两:liǎng 头:tóu 在:zài 里:lǐ 看:kàn 见:jiàn 闪:shǎn' },
+      { id: 'r6', unit: '阅读单元二', title: '6 影子', raw: '影:yǐng 前:qián 常:cháng 黑:hēi 狗:gǒu 左:zuǒ 右:yòu 它:tā 好:hǎo 朋:péng 友:yǒu' },
+      { id: 'r7', unit: '阅读单元二', title: '7 两件宝', raw: '件:jiàn 有:yǒu 和:hé 做:zuò 也:yě 办:bàn 到:dào 又:yòu 才:cái 能:néng' },
+      { id: 'y7', unit: '阅读单元二', title: '语文园地七', raw: '爷:yé 奶:nǎi 叔:shū 姐:jiě 妹:mèi' },
+      { id: 'r8', unit: '阅读单元三', title: '8 比尾巴', raw: '比:bǐ 尾:wěi 巴:bā 谁:shuí 长:cháng 短:duǎn 把:bǎ 伞:sǎn 兔:tù 最:zuì 公:gōng' },
+      { id: 'r9', unit: '阅读单元三', title: '9 乌鸦喝水', raw: '喝:hē 只:zhī 处:chù 找:zhǎo 着:zháo 许:xǔ 石:shí 出:chū 法:fǎ 放:fàng 进:jìn 高:gāo' },
+      { id: 'r10', unit: '阅读单元三', title: '10 雨点儿', raw: '点:diǎn 数:shǔ 彩:cǎi 半:bàn 空:kōng 问:wèn 回:huí 答:dá 方:fāng 久:jiǔ 更:gèng 长:zhǎng' },
+      { id: 'y8', unit: '阅读单元三', title: '语文园地八', raw: '牛:niú 羊:yáng 爪:zhuǎ 元:yuán 拼:pīn 音:yīn' }
+    ].map(ls => ({
+      ...ls,
+      chars: ls.raw.split(' ').map(pair => {
+        const [ch, py] = pair.split(':');
+        return { ch, py, lessonId: ls.id, lessonTitle: ls.title };
+      })
+    }));
+
+    const ALL_CHARS = GRADE1_LESSONS.flatMap(l => l.chars);
+
+    const CHAR_HINTS = {
+      '天': { e: '🌤️', w: '天空、蓝天', s: '大字头上一横，代表高高在上的蓝天！' },
+      '地': { e: '🌍', w: '大地、土地', s: '左边提土旁，脚下踩着宽宽的大地！' },
+      '人': { e: '🚶', w: '大人、好人', s: '一撇一捺互相撑着，就像走路的两条腿！' },
+      '日': { e: '☀️', w: '太阳、日记', s: '古人画了个圆圆的太阳，中间点一横光芒！' },
+      '月': { e: '🌙', w: '月亮、月光', s: '弯弯的月牙挂在夜空里！' },
+      '山': { e: '⛰️', w: '高山、大山', s: '三座连在一起的小山峰，中间那座最高！' },
+      '水': { e: '💧', w: '河水、喝水', s: '中间一条溪流，两边溅起小水花！' },
+      '火': { e: '🔥', w: '大火、火苗', s: '红红的火苗往上蹿，两边还有小火星！' },
+      '田': { e: '🌾', w: '田野、水田', s: '方方正正的农田，中间有十字田埂！' },
+      '禾': { e: '🌱', w: '禾苗、禾田', s: '木字上面垂着一穗沉甸甸的稻谷！' },
+      '口': { e: '👄', w: '门口、大口', s: '张得方方正正的小嘴巴！' },
+      '耳': { e: '👂', w: '耳朵、木耳', s: '听声音的小耳朵！' },
+      '目': { e: '👁️', w: '目光、节目', s: '竖着画的眼睛，里面有两道眼珠！' },
+      '手': { e: '✋', w: '小手、拍手', s: '伸出五根灵活的手指头！' },
+      '足': { e: '🦶', w: '足球、手足', s: '能跑能跳的小脚丫！' },
+      '木': { e: '🌳', w: '木头、积木', s: '笔直的树干，上面是树枝，下面是树根！' },
+      '林': { e: '🌲🌲', w: '树林、竹林', s: '两棵大树站在一起就是树林！' },
+      '森': { e: '🌲🌳🌲', w: '森林、大森林', s: '三棵好多好多大树在一起就是大森林！' },
+      '明': { e: '☀️🌙', w: '明亮、明天', s: '太阳“日”和月亮“月”在一起，照得好明亮！' },
+      '花': { e: '🌸', w: '花朵、开花', s: '草字头下面盛开着香香的花朵！' },
+      '鱼': { e: '🐟', w: '小鱼、金鱼', s: '水里游来游去的小鱼儿！' },
+      '鸟': { e: '🐦', w: '小鸟、飞鸟', s: '头上戴着小羽冠，有一只小眼睛的小鸟！' },
+      '云': { e: '☁️', w: '白云、乌云', s: '天上软绵绵飘着的白云朵！' },
+      '雨': { e: '🌧️', w: '下雨、雨点', s: '乌云下面掉下来四颗小雨滴！' },
+      '雪': { e: '❄️', w: '下雪、雪人', s: '冬天飘下来的白白小雪花！' },
+      '兔': { e: '🐰', w: '小兔、白兔', s: '长耳朵、短尾巴的可爱小兔子！' },
+      '牛': { e: '🐄', w: '小牛、牛奶', s: '头上顶着弯弯牛角的大黄牛！' },
+      '羊': { e: '🐑', w: '小羊、山羊', s: '头上两只可爱小羊角，咩咩叫！' }
     };
 
-    // Mainstream AI Provider Presets (Dropdown Ready!)
-    const AI_PROVIDERS = {
-      gemini: {
-        id: 'gemini',
-        name: 'Google Gemini（推荐 · 免费额度高）',
-        short: 'Gemini',
-        type: 'gemini',
-        defaultModel: 'gemini-2.5-flash',
-        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-        tip: '在 aistudio.google.com 点 "Get API key" 即可免费创建，gemini-2.5-flash 响应快且中英文极佳。'
-      },
-      deepseek: {
-        id: 'deepseek',
-        name: 'DeepSeek（国内直连 · 极速便宜）',
-        short: 'DeepSeek',
-        type: 'openai',
-        defaultModel: 'deepseek-chat',
-        baseUrl: 'https://api.deepseek.com/v1',
-        tip: '在 platform.deepseek.com 获取 API Key，国内手机无需代理即可直连。'
-      },
-      qwen: {
-        id: 'qwen',
-        name: '通义千问 Qwen（阿里云 · 国内直连）',
-        short: '通义千问',
-        type: 'openai',
-        defaultModel: 'qwen-plus',
-        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-        tip: '在阿里云百炼控制台（bailian.console.aliyun.com）获取 API Key。'
-      },
-      doubao: {
-        id: 'doubao',
-        name: '豆包 / 火山方舟（国内直连）',
-        short: '豆包',
-        type: 'openai',
-        defaultModel: 'doubao-1-5-pro-32k-250115',
-        baseUrl: 'https://ark.cn-beijing.volces.com/api/v3',
-        tip: '在火山方舟控制台创建推理接入点或模型，填入对应的 API Key 与 Model ID。'
-      },
-      openai: {
-        id: 'openai',
-        name: 'ChatGPT / 自定义 OpenAI 兼容接口',
-        short: 'OpenAI',
-        type: 'openai',
-        defaultModel: 'gpt-4o-mini',
-        baseUrl: 'https://api.openai.com/v1',
-        tip: '兼容所有 OpenAI 格式接口（也可填您自己的中转地址）。'
-      }
+    const PINYIN_GROUPS = [
+      { title: '声母（23个）', color: 'bg-sky-50 border-sky-200 text-sky-900', items: ['b','p','m','f','d','t','n','l','g','k','h','j','q','x','zh','ch','sh','r','z','c','s','y','w'] },
+      { title: '单韵母（6个）', color: 'bg-rose-50 border-rose-200 text-rose-900', items: ['a','o','e','i','u','ü'] },
+      { title: '复韵母与鼻韵母（18个）', color: 'bg-amber-50 border-amber-200 text-amber-900', items: ['ai','ei','ui','ao','ou','iu','ie','üe','er','an','en','in','un','ün','ang','eng','ing','ong'] },
+      { title: '整体认读音节（16个）', color: 'bg-emerald-50 border-emerald-200 text-emerald-900', items: ['zhi','chi','shi','ri','zi','ci','si','yi','wu','yu','ye','yue','yuan','yin','yun','ying'] }
+    ];
+
+    const GRADE1_POEMS = [
+      { title: '咏鹅', author: '【唐】骆宾王', emoji: '🦢', lines: ['鹅，鹅，鹅，', '曲项向天歌。', '白毛浮绿水，', '红掌拨清波。'] },
+      { title: '江南（课本必背）', author: '汉乐府', emoji: '🪷', lines: ['江南可采莲，', '莲叶何田田。', '鱼戏莲叶间。', '鱼戏莲叶东，鱼戏莲叶西，', '鱼戏莲叶南，鱼戏莲叶北。'] },
+      { title: '画', author: '【唐】王维', emoji: '🖼️', lines: ['远看山有色，', '近听水无声。', '春去花还在，', '人来鸟不惊。'] },
+      { title: '雪地里的小画家', author: '一年级上册课文', emoji: '🐾', lines: ['下雪啦，下雪啦！', '雪地里来了一群小画家。', '小鸡画竹叶，小狗画梅花，', '小鸭画枫叶，小马画月牙。'] },
+      { title: '小小的船', author: '叶圣陶', emoji: '🌙', lines: ['弯弯的月儿小小的船，', '小小的船儿两头尖。', '我在小小的船里坐，', '只看见闪闪的星星蓝蓝的天。'] },
+      { title: '悯农（其二）', author: '【唐】李绅', emoji: '🌾', lines: ['锄禾日当午，', '汗滴禾下土。', '谁知盘中餐，', '粒粒皆辛苦。'] }
+    ];
+
+    const MATH_UNITS = [
+      { unit: '第1关 · 10以内分与合', q: '7 颗草莓要分进 2 个篮子，左边放了 4 颗，右边篮子里有几颗呀？', vis: '🍓🍓🍓🍓  |  ❓', answer: 3, opts: [2, 3, 4], hint: '一共 7 颗，左边已经有了 4 颗，接着数 5、6、7，数了几个就是几颗！' },
+      { unit: '第2关 · 认识立体图形', q: '下面哪个东西滚起来最顺滑、四面八方都能滚（球体）？', vis: '⚽   📦   🥫', answer: '⚽ 足球', opts: ['⚽ 足球', '📦 纸箱', '🥫 罐头'], hint: '想想足球、纸箱和罐头，哪一个圆滚滚的没有平平的面？' },
+      { unit: '第3关 · 10以内加减法', q: '池塘里有 9 只小鸭子，游走了 4 只，还剩下几只小鸭子？', vis: '🦆🦆🦆🦆🦆  (游走4只 🦆🦆🦆🦆)', answer: 5, opts: [4, 5, 6], hint: '9 去掉 4，可以伸出 9 根手指头，弯下去 4 根数一数！' },
+      { unit: '第4关 · 11～20数的组成', q: '1 捆小棒（10根）和 6 根单独的小棒合起来是多少根？', vis: '🎋(10根)  +  🥢🥢🥢🥢🥢🥢(6根)', answer: 16, opts: [15, 16, 17], hint: '1 个十和 6 个一合起来，就是十几呀？' },
+      { unit: '第5关 · 20以内凑十法（重点！）', q: '树上有 8 只小鸟，又飞来了 5 只，用“凑十法”算一算一共有几只？', vis: '🐦🐦🐦🐦🐦🐦🐦🐦  +  🐦🐦🐦🐦🐦', answer: 13, opts: [12, 13, 14], hint: '8 的好朋友是 2！从 5 里面借 2 给 8 凑成 10，5 还剩 3，10 加 3 等于多少？' },
+      { unit: '第6关 · 认识规律与逻辑', q: '小火车按规律排队：🌸 ⭐ 🍎 🌸 ⭐ ❓，下一个应该放什么？', vis: '🌸 → ⭐ → 🍎 → 🌸 → ⭐ → ❓', answer: '🍎', opts: ['🌸', '⭐', '🍎'], hint: '每 3 个为一组循环哦：花朵、星星、苹果……' }
+    ];
+
+    const EN_PHONICS = [
+      { letters: ['c', 'a', 't'], word: 'cat', emoji: '🐱', zh: '小猫咪' },
+      { letters: ['d', 'o', 'g'], word: 'dog', emoji: '🐶', zh: '小狗狗' },
+      { letters: ['s', 'u', 'n'], word: 'sun', emoji: '☀️', zh: '大太阳' },
+      { letters: ['b', 'u', 's'], word: 'bus', emoji: '🚌', zh: '大巴士' },
+      { letters: ['p', 'i', 'g'], word: 'pig', emoji: '🐷', zh: '小粉猪' },
+      { letters: ['h', 'a', 't'], word: 'hat', emoji: '👒', zh: '小帽子' },
+      { letters: ['b', 'e', 'd'], word: 'bed', emoji: '🛏️', zh: '小床' },
+      { letters: ['c', 'u', 'p'], word: 'cup', emoji: '🥤', zh: '小杯子' }
+    ];
+
+    const EN_LISTEN = [
+      { word: 'Apple', sentence: 'I like red apples!', ans: '🍎', opts: [{ e: '🍎', w: 'Apple' }, { e: '🍌', w: 'Banana' }, { e: '🍓', w: 'Strawberry' }] },
+      { word: 'Butterfly', sentence: 'A colorful butterfly!', ans: '🦋', opts: [{ e: '🦋', w: 'Butterfly' }, { e: '🐘', w: 'Elephant' }, { e: '🐟', w: 'Fish' }] },
+      { word: 'Rainbow', sentence: 'Look at the rainbow!', ans: '🌈', opts: [{ e: '🌙', w: 'Moon' }, { e: '🌈', w: 'Rainbow' }, { e: '⭐', w: 'Star' }] },
+      { word: 'Rabbit', sentence: 'The white rabbit jumps!', ans: '🐰', opts: [{ e: '🐻', w: 'Bear' }, { e: '🦊', w: 'Fox' }, { e: '🐰', w: 'Rabbit' }] },
+      { word: 'Ice cream', sentence: 'Yummy sweet ice cream!', ans: '🍦', opts: [{ e: '🍦', w: 'Ice cream' }, { e: '🍕', w: 'Pizza' }, { e: '🎂', w: 'Cake' }] }
+    ];
+
+    const EN_TALK_TOPICS = [
+      { title: '🌅 打招呼与自我介绍', prompt: '现在请切换到温柔活泼的美式英语外教模式，用非常简单的英语（配简短中文鼓励）和6岁的一一练习打招呼：Hello! What is your name? How are you today?' },
+      { title: '🍎 逛魔法水果店', prompt: '现在请陪一一玩英文“魔法水果店”角色扮演！用简单的英文问她：Welcome! Do you like apples or bananas? 引导她开口说 I like ...' },
+      { title: '🐾 猜猜小动物', prompt: '现在请用非常简单的英文和动物叫声，和一一玩猜动物游戏（cat, dog, duck, rabbit, elephant），每次只问一个！' }
+    ];
+
+    // =========================================================================
+    // 2. Interactive Cartoon Characters & Gemini Live Presets
+    // =========================================================================
+    const CHARACTERS = {
+      forest: { id: 'forest', name: '露露小鹿', short: '露露', color: '#f59e0b', earColor: '#d97706', cheek: '#fb7185' },
+      garden: { id: 'garden', name: '朵朵小兔', short: '朵朵', color: '#fff1f2', earColor: '#fda4af', cheek: '#f472b6' },
+      space:  { id: 'space',  name: '波波小熊', short: '波波', color: '#e0e7ff', earColor: '#818cf8', cheek: '#f472b6' },
+      town:   { id: 'town',   name: '米粒小狐', short: '米粒', color: '#fb923c', earColor: '#ea580c', cheek: '#fda4af' }
     };
 
-    const DEFAULT_HABITS = [
-      { id: 'h1', icon: '🪥', title: '自己认真刷牙洗脸', en: 'Brush my teeth!', tag: '自理习惯', done: false },
-      { id: 'h2', icon: '🎒', title: '整理好明天的小书包和衣服', en: 'Pack my bag!', tag: '幼小衔接', done: false },
-      { id: 'h3', icon: '🧸', title: '玩完玩具送它们回家', en: 'Clean up my toys!', tag: '秩序感', done: false },
-      { id: 'h4', icon: '🥦', title: '好好吃饭不挑食', en: 'Eat healthy food!', tag: '健康生活', done: false },
-      { id: 'h5', icon: '🔎', title: '线下任务：在家里找 3 个圆形的东西告诉妈妈', en: 'Find three circles at home!', tag: '线上+线下', done: false },
-      { id: 'h6', icon: '📖', title: '和爸爸妈妈亲子阅读 10 分钟', en: 'Story time!', tag: '阅读习惯', done: false }
-    ];
+    const TAB_STYLES = {
+      home:         { active: 'bg-amber-100 border-amber-300 text-amber-950', idle: 'bg-white/60 border-white/80 text-slate-600' },
+      hanzi:        { active: 'bg-emerald-100 border-emerald-300 text-emerald-950', idle: 'bg-white/60 border-white/80 text-slate-600' },
+      chinese_more: { active: 'bg-purple-100 border-purple-300 text-purple-950', idle: 'bg-white/60 border-white/80 text-slate-600' },
+      math:         { active: 'bg-yellow-100 border-yellow-300 text-yellow-950', idle: 'bg-white/60 border-white/80 text-slate-600' },
+      english:      { active: 'bg-rose-100 border-rose-300 text-rose-950', idle: 'bg-white/60 border-white/80 text-slate-600' }
+    };
 
-    const DEFAULT_REWARDS = [
-      { id: 'r1', title: '周末去公园野餐/玩滑梯', cost: 10, icon: '🛝' },
-      { id: 'r2', title: '自己挑选一本新绘本', cost: 15, icon: '📚' },
-      { id: 'r3', title: '和妈妈一起做小饼干/水果拼盘', cost: 12, icon: '🍪' }
+    const GEMINI_LIVE_MODELS = [
+      { id: 'gemini-2.5-flash-native-audio-preview-12-2025', label: 'Gemini 2.5 Flash Live（推荐 · 稳定低延迟）' },
+      { id: 'gemini-3.1-flash-live-preview', label: 'Gemini 3.1 Flash Live（最新极速实时音）' },
+      { id: 'gemini-4-live', label: 'Gemini 4 Live（旗舰多模态实时音）' }
     ];
-
-    const STICKERS = [
-      { id: 's1', icon: '👑', name: '勇气小皇冠', cost: 3 },
-      { id: 's2', icon: '🪄', name: '拼读魔法棒', cost: 5 },
-      { id: 's3', icon: '🦋', name: '彩虹蝴蝶结', cost: 6 },
-      { id: 's4', icon: '🦄', name: '梦幻独角兽', cost: 8 },
-      { id: 's5', icon: '🚀', name: '迷你小火箭', cost: 10 },
-      { id: 's6', icon: '🏰', name: '童话水晶城堡', cost: 15 }
-    ];
-
-    const STORAGE_KEY = 'yiyi_wonder_world_v2';
 
     const GEMINI_VOICES = [
       { id: 'Leda', label: '🧚 Leda · 甜美温柔小仙女（推荐）' },
       { id: 'Aoede', label: '🌸 Aoede · 轻快明朗大姐姐' },
       { id: 'Kore', label: '💛 Kore · 温暖耐心女老师' },
       { id: 'Puck', label: '🦊 Puck · 活泼元气小伙伴' },
-      { id: 'Zephyr', label: '🌈 Zephyr · 清亮双语好声音' },
-      { id: 'Sulafat', label: '📖 Sulafat · 睡前绘本故事声' }
+      { id: 'Zephyr', label: '🌈 Zephyr · 清亮双语好声音' }
     ];
 
-    const DEFAULT_VOICE_CONFIG = {
-      engine: 'system', // 'system' | 'gemini'
-      geminiVoice: 'Leda',
-      zhVoiceName: '',
-      enVoiceName: '',
-      rate: 0.94,
-      pitch: 1.06
-    };
+    function buildCartoonSVG(charId, mood = 'idle', mouthOpen = 0) {
+      const c = CHARACTERS[charId] || CHARACTERS.forest;
+      const mH = Math.max(2, Math.min(18, 2 + mouthOpen * 16));
+      const happyEyes = mood === 'happy' || mood === 'giggle';
+      const ears = charId === 'garden'
+        ? `<ellipse cx="34" cy="20" rx="9" ry="22" fill="${c.color}" stroke="#f472b6" stroke-width="2.5"/><ellipse cx="34" cy="22" rx="4.5" ry="14" fill="${c.earColor}"/>
+           <ellipse cx="66" cy="20" rx="9" ry="22" fill="${c.color}" stroke="#f472b6" stroke-width="2.5"/><ellipse cx="66" cy="22" rx="4.5" ry="14" fill="${c.earColor}"/>`
+        : charId === 'forest'
+        ? `<path d="M32 28 L22 12 M27 19 L34 15 M68 28 L78 12 M73 19 L66 15" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>
+           <ellipse cx="24" cy="36" rx="10" ry="7" fill="${c.color}" transform="rotate(-25 24 36)"/>
+           <ellipse cx="76" cy="36" rx="10" ry="7" fill="${c.color}" transform="rotate(25 76 36)"/>`
+        : charId === 'town'
+        ? `<polygon points="22,42 26,14 44,30" fill="${c.color}"/><polygon points="27,36 29,21 38,30" fill="#fef3c7"/>
+           <polygon points="78,42 74,14 56,30" fill="${c.color}"/><polygon points="73,36 71,21 62,30" fill="#fef3c7"/>`
+        : `<circle cx="26" cy="28" r="11" fill="${c.color}" stroke="#6366f1" stroke-width="2"/><circle cx="26" cy="28" r="6" fill="${c.earColor}"/>
+           <circle cx="74" cy="28" r="11" fill="${c.color}" stroke="#6366f1" stroke-width="2"/><circle cx="74" cy="28" r="6" fill="${c.earColor}"/>`;
 
+      const eyes = happyEyes
+        ? `<path d="M32 52 Q38 44 44 52" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+           <path d="M56 52 Q62 44 68 52" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>`
+        : `<circle cx="38" cy="51" r="5" fill="#1e293b"/><circle cx="36.5" cy="49" r="1.8" fill="#ffffff"/>
+           <circle cx="62" cy="51" r="5" fill="#1e293b"/><circle cx="60.5" cy="49" r="1.8" fill="#ffffff"/>`;
+
+      const mouth = mouthOpen > 0.08
+        ? `<ellipse cx="50" cy="67" rx="8" ry="${mH/2}" fill="#e11d48"/><ellipse cx="50" cy="${67 + mH/5}" rx="5" ry="${Math.max(1.5, mH/4)}" fill="#fda4af"/>`
+        : `<path d="M43 65 Q50 72 57 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>`;
+
+      return `<svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-md">${ears}<circle cx="50" cy="56" r="33" fill="${c.color}" stroke="#ffffff" stroke-width="2.5"/><ellipse cx="50" cy="64" rx="18" ry="13" fill="rgba(255,255,255,0.68)"/><ellipse cx="29" cy="60" rx="6" ry="3.8" fill="${c.cheek}" opacity="0.65"/><ellipse cx="71" cy="60" rx="6" ry="3.8" fill="${c.cheek}" opacity="0.65"/>${eyes}<ellipse cx="50" cy="58" rx="4" ry="2.8" fill="#334155"/>${mouth}</svg>`;
+    }
+
+    // =========================================================================
+    // 3. State Management
+    // =========================================================================
+    const STORAGE_KEY = 'yiyi_live_v3';
     function loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yiyi_wonder_world_v1');
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yiyi_wonder_world_v2');
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (!parsed.aiConfig) {
-            parsed.aiConfig = {
-              provider: 'gemini',
-              apiKey: '',
-              model: AI_PROVIDERS.gemini.defaultModel,
-              baseUrl: AI_PROVIDERS.gemini.baseUrl
-            };
-          }
-          if (!parsed.voiceConfig) {
-            parsed.voiceConfig = { ...DEFAULT_VOICE_CONFIG };
-          }
-          return parsed;
+          const p = JSON.parse(raw);
+          return {
+            theme: p.theme || 'forest',
+            stars: p.stars ?? 5,
+            learnedChars: p.learnedChars || {},
+            currentLessonIdx: p.currentLessonIdx || 0,
+            currentCharIdx: p.currentCharIdx || 0,
+            apiKey: p.apiKey || p.aiConfig?.apiKey || '',
+            liveModel: p.liveModel || GEMINI_LIVE_MODELS[0].id,
+            voiceName: p.voiceName || p.voiceConfig?.geminiVoice || 'Leda'
+          };
         }
       } catch (e) {}
-      return {
-        theme: 'forest',
-        stars: 3,
-        soundOn: true,
-        progress: { english: 0, math: 0, story: 0, habit: 0, emotion: 0 },
-        habits: DEFAULT_HABITS,
-        rewards: DEFAULT_REWARDS,
-        unlockedStickers: ['s1'],
-        activeSticker: 's1',
-        history: [],
-        aiConfig: {
-          provider: 'gemini',
-          apiKey: '',
-          model: AI_PROVIDERS.gemini.defaultModel,
-          baseUrl: AI_PROVIDERS.gemini.baseUrl
-        },
-        voiceConfig: { ...DEFAULT_VOICE_CONFIG }
-      };
+      return { theme: 'forest', stars: 5, learnedChars: {}, currentLessonIdx: 0, currentCharIdx: 0, apiKey: '', liveModel: GEMINI_LIVE_MODELS[0].id, voiceName: 'Leda' };
     }
 
     let state = loadState();
-    let currentView = 'home';
-    let lastActionNote = '刚打开应用，正准备开始探索';
+    let currentView = 'hanzi'; // Open straight onto the Grade 1 Literacy storybook card!
+    let hanziMode = 'learn';
+    let quizOptions = [];
+    let mathIdx = 0;
+    let enTab = 'phonics';
+    let enPhonicsIdx = 0;
+    let phonicsLit = [false, false, false];
+    let enListenIdx = 0;
+    let chineseMoreTab = 'pinyin';
+    let poemIdx = 0;
+    let cartoonMood = 'idle';
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      updateHeaderUI();
+      updateChrome();
     }
 
-    // ==========================================
-    // 2. Dual-Engine Voice Synthesis (Gemini Natural TTS + Custom System Voices)
-    // ==========================================
-    let cachedVoices = [];
-    let currentAudioEl = null;
+    // =========================================================================
+    // 4. REAL Gemini Multimodal Live API (Full-Duplex + Always-Synced Screen!)
+    // =========================================================================
+    let liveWS = null, liveActive = false, micStream = null, inputAudioCtx = null, outputAudioCtx = null, processorNode = null;
+    let nextPlayTime = 0, activeSources = [], lipSyncTimer = null;
 
-    function refreshSystemVoices() {
-      if (!('speechSynthesis' in window)) return [];
-      cachedVoices = window.speechSynthesis.getVoices() || [];
-      return cachedVoices;
-    }
-    if ('speechSynthesis' in window) {
-      refreshSystemVoices();
-      window.speechSynthesis.onvoiceschanged = refreshSystemVoices;
+    function buildLiveSystemPrompt() {
+      const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
+      const learnedCount = Object.keys(state.learnedChars).length;
+      return `你是“${ch.name}”，是河北衡水 5 岁半到 6 岁可爱女孩「一一」的专属实时语音卡通伙伴（明年上小学一年级）。
+【核心教育理念】
+1. 快乐与扎实并重：声音温柔、活泼、充满童趣，像好朋友打电话一样。绝不批评、绝不催促。
+2. 启发式引导：做题或找字时绝不直接说死板答案，而是用象形画面、生活例子或数一数引导一一自己说出来。
+3. 简短自然：每次回复控制在 2～3 句简短口语（约 30～60 字），方便 6 岁孩子听懂并随时插话！
+4. 全程跟着屏幕走：你会实时收到“[屏幕同步]”提示，告诉你一一刚刚翻到了哪个汉字、哪首古诗、哪道数学题或哪个英语词，以及她点对了还是点错了。请立刻自然地跟着她的新画面互动！
+5. 英语启蒙：在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
+【当前档案】一一已掌握一年级上册生字 ${learnedCount}/280 个，当前有 ${state.stars} 颗星星。`;
     }
 
-    function scoreVoice(v, isZh) {
-      const n = (v.name || '').toLowerCase();
-      let score = 0;
-      if (n.includes('natural') || n.includes('neural') || n.includes('online')) score += 40;
-      if (n.includes('enhanced') || n.includes('premium') || n.includes('siri')) score += 35;
-      if (isZh) {
-        if (n.includes('xiaoxiao') || n.includes('xiaoyi') || n.includes('tingting') || n.includes('meijia') || n.includes('google 普通话')) score += 30;
-        if (v.lang === 'zh-CN') score += 15;
-      } else {
-        if (n.includes('samantha') || n.includes('aria') || n.includes('jenny') || n.includes('google us english')) score += 30;
-        if (v.lang === 'en-US') score += 15;
+    async function toggleGeminiLiveCall() {
+      if (liveActive) { stopGeminiLiveCall(); return; }
+      if (!state.apiKey || !state.apiKey.trim()) {
+        showToast('🔑', '请妈妈先点右上角「家长与AI」填入 Gemini API Key 哦！');
+        openParentGate();
+        return;
       }
-      return score;
+      await startGeminiLiveCall();
     }
 
-    function getSortedVoices(prefix) {
-      const all = refreshSystemVoices();
-      const isZh = prefix === 'zh';
-      return all
-        .filter(v => (v.lang || '').toLowerCase().startsWith(prefix))
-        .sort((a, b) => scoreVoice(b, isZh) - scoreVoice(a, isZh));
-    }
+    async function startGeminiLiveCall() {
+      setLiveStatus('connecting', '🟡 正在接通实时电话...');
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+        });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        inputAudioCtx = new AudioCtx({ sampleRate: 16000 });
+        outputAudioCtx = new AudioCtx({ sampleRate: 24000 });
+        if (outputAudioCtx.state === 'suspended') await outputAudioCtx.resume();
+        nextPlayTime = outputAudioCtx.currentTime;
 
-    function detectLang(text) {
-      const enChars = (text.match(/[A-Za-z]/g) || []).length;
-      const zhChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
-      return enChars > zhChars * 1.5 ? 'en-US' : 'zh-CN';
-    }
+        const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(state.apiKey.trim())}`;
+        liveWS = new WebSocket(wsUrl);
 
-    function stopAllSpeech() {
-      try { window.speechSynthesis?.cancel(); } catch (e) {}
-      if (currentAudioEl) {
-        try { currentAudioEl.pause(); currentAudioEl.currentTime = 0; } catch (e) {}
-        currentAudioEl = null;
-      }
-    }
+        liveWS.onopen = () => {
+          liveWS.send(JSON.stringify({
+            setup: {
+              model: `models/${state.liveModel || GEMINI_LIVE_MODELS[0].id}`,
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Leda' } } }
+              },
+              systemInstruction: { parts: [{ text: buildLiveSystemPrompt() }] }
+            }
+          }));
+        };
 
-    function pcmBase64ToWavBlobUrl(base64, sampleRate = 24000) {
-      const bin = atob(base64);
-      const pcmLen = bin.length;
-      const buf = new ArrayBuffer(44 + pcmLen);
-      const view = new DataView(buf);
-      const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
-      writeStr(0, 'RIFF');
-      view.setUint32(4, 36 + pcmLen, true);
-      writeStr(8, 'WAVE');
-      writeStr(12, 'fmt ');
-      view.setUint32(16, 16, true);
-      view.setUint16(20, 1, true); // PCM
-      view.setUint16(22, 1, true); // Mono
-      view.setUint32(24, sampleRate, true);
-      view.setUint32(28, sampleRate * 2, true);
-      view.setUint16(32, 2, true);
-      view.setUint16(34, 16, true);
-      writeStr(36, 'data');
-      view.setUint32(40, pcmLen, true);
-      const out = new Uint8Array(buf, 44);
-      for (let i = 0; i < pcmLen; i++) out[i] = bin.charCodeAt(i);
-      return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
-    }
+        liveWS.onmessage = async (event) => {
+          let rawText = event.data;
+          if (rawText instanceof Blob) rawText = await rawText.text();
+          let msg; try { msg = JSON.parse(rawText); } catch (e) { return; }
 
-    async function speakWithGeminiTTS(cleanText, vc) {
-      const cfg = state.aiConfig || {};
-      if (!cfg.apiKey || cfg.provider !== 'gemini') throw new Error('需要先接入 Gemini API Key');
-      const base = (cfg.baseUrl || AI_PROVIDERS.gemini.baseUrl).replace(/\/$/, '');
-      const url = `${base}/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(cfg.apiKey.trim())}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: `请用温暖、自然、充满童趣的语气给6岁小朋友朗读下面这句话：${cleanText}` }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: { voiceName: vc.geminiVoice || 'Leda' }
-              }
+          if (msg.setupComplete) {
+            liveActive = true;
+            setLiveStatus('connected', '🟢 实时通话中（画面实时跟随·直接说话）');
+            startMicStreaming();
+            sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，并自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+          }
+          if (msg.serverContent) {
+            if (msg.serverContent.interrupted) clearOutputAudioQueue();
+            for (const p of (msg.serverContent.modelTurn?.parts || [])) {
+              if (p.inlineData && p.inlineData.data) playPcm24kChunk(p.inlineData.data);
+              if (p.text) setLiveBubble(p.text);
             }
           }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-      const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-      if (!inline || !inline.data) throw new Error('未返回音频');
-      let audioUrl = '';
-      if ((inline.mimeType || '').includes('wav') || (inline.mimeType || '').includes('mpeg') || (inline.mimeType || '').includes('mp3')) {
-        audioUrl = `data:${inline.mimeType};base64,${inline.data}`;
-      } else {
-        const rateMatch = (inline.mimeType || '').match(/rate=(\d+)/);
-        const sr = rateMatch ? Number(rateMatch[1]) : 24000;
-        audioUrl = pcmBase64ToWavBlobUrl(inline.data, sr);
+        };
+
+        liveWS.onerror = () => {
+          showToast('🌐', '连接失败：请确认设备已开启外网，且 Gemini API Key 正确。');
+          stopGeminiLiveCall();
+        };
+        liveWS.onclose = (ev) => {
+          if (liveActive) showToast('📞', '通话已结束');
+          else if (ev.code && ev.code !== 1000) showToast('⚠️', `未能接通（代码 ${ev.code}），请检查外网或在家长后台换备用 Live 模型`);
+          stopGeminiLiveCall(false);
+        };
+      } catch (err) {
+        showToast('🎤', '需要允许麦克风权限哦！请用手机 Safari / Chrome 打开专属网址。');
+        stopGeminiLiveCall();
       }
-      stopAllSpeech();
-      currentAudioEl = new Audio(audioUrl);
-      currentAudioEl.playbackRate = Math.min(1.25, Math.max(0.75, vc.rate || 1));
-      await currentAudioEl.play();
     }
 
-    function speakWithSystem(cleanText, targetLang, vc, rateOverride = null) {
-      if (!('speechSynthesis' in window)) return;
+    function startMicStreaming() {
+      if (!micStream || !inputAudioCtx) return;
+      const source = inputAudioCtx.createMediaStreamSource(micStream);
+      const actualRate = inputAudioCtx.sampleRate;
+      processorNode = inputAudioCtx.createScriptProcessor(4096, 1, 1);
+      processorNode.onaudioprocess = (e) => {
+        if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
+        const pcm16 = downsampleTo16kInt16(e.inputBuffer.getChannelData(0), actualRate);
+        liveWS.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } } }));
+      };
+      source.connect(processorNode);
+      processorNode.connect(inputAudioCtx.destination);
+    }
+
+    function downsampleTo16kInt16(float32, srcRate) {
+      if (srcRate === 16000) {
+        const out = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) { const s = Math.max(-1, Math.min(1, float32[i])); out[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+        return out;
+      }
+      const ratio = srcRate / 16000, newLen = Math.round(float32.length / ratio), out = new Int16Array(newLen);
+      for (let i = 0; i < newLen; i++) { const idx = Math.min(float32.length - 1, Math.floor(i * ratio)); const s = Math.max(-1, Math.min(1, float32[idx])); out[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+      return out;
+    }
+
+    function int16ToBase64(int16Arr) {
+      const bytes = new Uint8Array(int16Arr.buffer); let bin = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(bin);
+    }
+
+    function playPcm24kChunk(base64) {
+      if (!outputAudioCtx) return;
+      const bin = atob(base64), len = bin.length / 2, float32 = new Float32Array(len);
+      let sumSq = 0;
+      for (let i = 0; i < len; i++) {
+        let val = (bin.charCodeAt(i * 2 + 1) << 8) | bin.charCodeAt(i * 2);
+        if (val >= 0x8000) val -= 0x10000;
+        const f = val / 32768; float32[i] = f; sumSq += f * f;
+      }
+      triggerLipSync(Math.min(1, Math.sqrt(sumSq / Math.max(1, len)) * 5.5));
+      const buffer = outputAudioCtx.createBuffer(1, len, 24000);
+      buffer.getChannelData(0).set(float32);
+      const src = outputAudioCtx.createBufferSource();
+      src.buffer = buffer; src.connect(outputAudioCtx.destination);
+      const now = outputAudioCtx.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now + 0.02;
+      src.start(nextPlayTime); nextPlayTime += buffer.duration;
+      activeSources.push(src);
+      src.onended = () => { activeSources = activeSources.filter(s => s !== src); if (activeSources.length === 0) triggerLipSync(0); };
+    }
+
+    function clearOutputAudioQueue() {
+      activeSources.forEach(s => { try { s.stop(); } catch (e) {} });
+      activeSources = [];
+      if (outputAudioCtx) nextPlayTime = outputAudioCtx.currentTime;
+      triggerLipSync(0);
+    }
+
+    function stopGeminiLiveCall(closeSocket = true) {
+      liveActive = false; clearOutputAudioQueue();
+      try { processorNode?.disconnect(); } catch (e) {}
+      try { micStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
+      try { inputAudioCtx?.close(); } catch (e) {}
+      try { outputAudioCtx?.close(); } catch (e) {}
+      if (closeSocket && liveWS) try { liveWS.close(1000, 'user hangup'); } catch (e) {}
+      liveWS = null; micStream = null; inputAudioCtx = null; outputAudioCtx = null; processorNode = null;
+      setLiveStatus('idle', '⚪ 未通话 · 点绿色按钮实时连线');
+      triggerLipSync(0);
+    }
+
+    function sendScreenContextToLive(text, triggerReply = true) {
+      if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
+      liveWS.send(JSON.stringify({
+        clientContent: { turns: [{ role: 'user', parts: [{ text: `[屏幕同步] ${text}` }] }], turnComplete: triggerReply }
+      }));
+    }
+
+    function describeCurrentScreen() {
+      if (currentView === 'home') return '今日探险主页（查看学习进度）';
+      if (currentView === 'hanzi') {
+        const ls = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+        const ch = ls.chars[state.currentCharIdx] || ls.chars[0];
+        return `一年级语文识字《${ls.title}》，当前生字是「${ch.ch}」（拼音 ${ch.py}），正在「${hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏'}」`;
+      }
+      if (currentView === 'chinese_more') return chineseMoreTab === 'pinyin' ? '一年级汉语拼音全表' : `必背古诗《${GRADE1_POEMS[poemIdx].title}》`;
+      if (currentView === 'math') return `一年级同步数学：${MATH_UNITS[mathIdx % MATH_UNITS.length].q}`;
+      if (currentView === 'english') return `快乐英语启蒙（${enTab === 'phonics' ? '自然拼读 ' + EN_PHONICS[enPhonicsIdx % EN_PHONICS.length].word : enTab === 'listen' ? '听音辨图' : '外教实时对话'}）`;
+      return '奇幻课堂';
+    }
+
+    function fallbackSpeak(text, lang = 'zh-CN') {
+      if (liveActive || !('speechSynthesis' in window)) return;
       try {
-        stopAllSpeech();
-        const utter = new SpeechSynthesisUtterance(cleanText);
-        utter.lang = targetLang;
-        const isZh = targetLang.startsWith('zh');
-        const list = getSortedVoices(isZh ? 'zh' : 'en');
-        const savedName = isZh ? vc.zhVoiceName : vc.enVoiceName;
-        const picked = (savedName && list.find(v => v.name === savedName)) || list[0];
-        if (picked) utter.voice = picked;
-        utter.rate = rateOverride || (isZh ? (vc.rate || 0.94) : Math.max(0.78, (vc.rate || 0.94) - 0.05));
-        utter.pitch = vc.pitch || 1.06;
-        window.speechSynthesis.speak(utter);
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang; u.rate = lang.startsWith('en') ? 0.88 : 0.94; u.pitch = 1.08;
+        window.speechSynthesis.speak(u);
       } catch (e) {}
     }
 
-    function speak(text, lang = null, rate = null) {
-      if (!state.soundOn) return;
-      const cleanText = String(text || '').replace(/[*#`]/g, '').replace(/[\u{1F300}-\u{1FAFF}]/gu, '').trim();
-      if (!cleanText) return;
-      const targetLang = lang || detectLang(cleanText);
-      const vc = state.voiceConfig || DEFAULT_VOICE_CONFIG;
-
-      if (vc.engine === 'gemini' && state.aiConfig?.provider === 'gemini' && state.aiConfig?.apiKey?.trim()) {
-        speakWithGeminiTTS(cleanText, vc).catch(() => {
-          // Seamless fallback to best system voice if Gemini TTS fails
-          speakWithSystem(cleanText, targetLang, vc, rate);
-        });
+    // =========================================================================
+    // 5. Cartoon Animation & Chrome Updates
+    // =========================================================================
+    function renderCartoon(mouth = 0) {
+      const wrap = document.getElementById('cartoon-svg-wrap');
+      if (wrap) wrap.innerHTML = buildCartoonSVG(state.theme, cartoonMood, mouth);
+    }
+    function triggerLipSync(level) {
+      renderCartoon(level);
+      clearTimeout(lipSyncTimer);
+      if (level > 0.05) lipSyncTimer = setTimeout(() => renderCartoon(0), 220);
+    }
+    function celebrateCartoon(emoji = '💖') {
+      cartoonMood = 'happy'; renderCartoon(0.5);
+      const btn = document.getElementById('cartoon-btn'), react = document.getElementById('cartoon-reaction');
+      btn.classList.add('anim-jump'); react.textContent = emoji; react.classList.remove('hidden');
+      setTimeout(() => { btn.classList.remove('anim-jump'); react.classList.add('hidden'); cartoonMood = 'idle'; renderCartoon(0); }, 1050);
+    }
+    function petCartoon() {
+      const c = CHARACTERS[state.theme];
+      cartoonMood = 'giggle'; renderCartoon(0.6);
+      const btn = document.getElementById('cartoon-btn'), react = document.getElementById('cartoon-reaction');
+      btn.classList.add('anim-giggle'); react.textContent = '😆'; react.classList.remove('hidden');
+      setLiveBubble(`哈哈！一一你在挠${c.short}的小肚子呀，好痒好开心！`);
+      if (liveActive) sendScreenContextToLive(`一一开心地戳了戳你（${c.name}）的小肚子和你互动！请你俏皮撒娇回应她一句。`, true);
+      else fallbackSpeak(`哈哈！一一你在挠${c.short}痒痒呀！`);
+      setTimeout(() => { btn.classList.remove('anim-giggle'); react.classList.add('hidden'); cartoonMood = 'idle'; renderCartoon(0); }, 850);
+    }
+    function setCharacter(themeId) {
+      state.theme = themeId; saveState();
+      const c = CHARACTERS[themeId];
+      setLiveBubble(`变身成功！我是${c.name}，今天由我陪一一一起学一年级知识！`);
+      celebrateCartoon('✨');
+      if (liveActive) sendScreenContextToLive(`一一把卡通伙伴切换成了「${c.name}」，请用${c.name}的身份欢快打个招呼！`, true);
+      else fallbackSpeak(`你好一一，我是${c.name}！`);
+    }
+    function setLiveStatus(mode, label) {
+      const badge = document.getElementById('live-status-badge'), btn = document.getElementById('live-call-btn');
+      const icon = document.getElementById('live-call-icon'), txt = document.getElementById('live-call-text'), wave = document.getElementById('avatar-wave');
+      const c = CHARACTERS[state.theme];
+      badge.textContent = label;
+      if (mode === 'connected') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        btn.className = 'btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-rose-500 to-orange-500';
+        icon.textContent = '☎️'; txt.textContent = '挂断电话（通话中·随时直接说）'; wave.classList.remove('hidden');
+      } else if (mode === 'connecting') {
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        icon.textContent = '⏳'; txt.textContent = '正在拨通中...'; wave.classList.add('hidden');
       } else {
-        speakWithSystem(cleanText, targetLang, vc, rate);
+        badge.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600';
+        btn.className = 'btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500';
+        icon.textContent = '📞'; txt.textContent = `连线${c.short}小老师（免按键实时说）`; wave.classList.add('hidden');
       }
     }
+    function setLiveBubble(text) { const b = document.getElementById('live-bubble'); if (b) b.textContent = text; }
 
-    function openVoiceModal() {
-      const vc = state.voiceConfig || { ...DEFAULT_VOICE_CONFIG };
-      const zhVoices = getSortedVoices('zh');
-      const enVoices = getSortedVoices('en');
-      const hasGemini = state.aiConfig?.provider === 'gemini' && Boolean(state.aiConfig?.apiKey?.trim());
-
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold">🎙️ 声音实验室 · 给小伙伴换好听的声音</h3>
-          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
-        </div>
-
-        <div class="space-y-4">
-          <!-- Mode Switcher -->
-          <div class="grid grid-cols-2 gap-2.5">
-            <button onclick="setVoiceEngine('gemini')"
-              class="p-3 rounded-2xl border-2 text-left transition ${vc.engine === 'gemini' ? 'bg-purple-50 border-purple-500 text-purple-950' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-              <div class="font-extrabold text-sm">✨ Gemini 真人童话音</div>
-              <div class="text-[11px] opacity-80 mt-0.5">像动画片配音一样自然有感情</div>
-            </button>
-            <button onclick="setVoiceEngine('system')"
-              class="p-3 rounded-2xl border-2 text-left transition ${vc.engine !== 'gemini' ? 'bg-indigo-50 border-indigo-500 text-indigo-950' : 'bg-slate-50 border-slate-200 text-slate-700'}">
-              <div class="font-extrabold text-sm">📱 手机/浏览器自选音</div>
-              <div class="text-[11px] opacity-80 mt-0.5">免流量、零延迟、可自选男女声</div>
-            </button>
-          </div>
-
-          ${vc.engine === 'gemini' ? `
-            <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-3">
-              ${!hasGemini ? `
-                <div class="text-xs font-bold text-amber-800 bg-amber-100 p-2.5 rounded-xl">
-                  💡 需先在右上角「家长与AI设置」填入 Gemini API Key 才能使用真人童话音哦！（未填时会自动用系统音）
-                </div>
-              ` : ''}
-              <div>
-                <label class="block text-xs font-bold text-purple-900 mb-1.5">选择 Gemini 真人声线</label>
-                <select id="vc-gemini-voice" onchange="saveVoiceSettings()"
-                  class="w-full px-3 py-2.5 rounded-xl border border-purple-200 bg-white text-sm font-bold">
-                  ${GEMINI_VOICES.map(g => `<option value="${g.id}" ${vc.geminiVoice === g.id ? 'selected' : ''}>${g.label}</option>`).join('')}
-                </select>
-              </div>
-            </div>
-          ` : `
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">🇨🇳 中文音色（已自动把最自然的排在最前面）</label>
-                <select id="vc-zh-voice" onchange="saveVoiceSettings()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold">
-                  <option value="">✨ 自动挑选最好听的中文女声</option>
-                  ${zhVoices.map(v => `<option value="${escapeHtml(v.name)}" ${vc.zhVoiceName === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">🇬🇧 英文音色（英语奇遇岛专用）</label>
-                <select id="vc-en-voice" onchange="saveVoiceSettings()"
-                  class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-bold">
-                  <option value="">✨ 自动挑选最标准的美式发音</option>
-                  ${enVoices.map(v => `<option value="${escapeHtml(v.name)}" ${vc.enVoiceName === v.name ? 'selected' : ''}>${escapeHtml(v.name)} (${v.lang})</option>`).join('')}
-                </select>
-              </div>
-              <div class="grid grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label class="flex justify-between text-xs font-bold text-slate-600 mb-1"><span>语速</span><span id="vc-rate-val">${vc.rate}x</span></label>
-                  <input id="vc-rate" type="range" min="0.75" max="1.15" step="0.02" value="${vc.rate}"
-                    oninput="document.getElementById('vc-rate-val').textContent=this.value+'x'; saveVoiceSettings();" class="w-full accent-indigo-600" />
-                </div>
-                <div>
-                  <label class="flex justify-between text-xs font-bold text-slate-600 mb-1"><span>音调（越右越甜美）</span><span id="vc-pitch-val">${vc.pitch}</span></label>
-                  <input id="vc-pitch" type="range" min="0.85" max="1.25" step="0.02" value="${vc.pitch}"
-                    oninput="document.getElementById('vc-pitch-val').textContent=this.value; saveVoiceSettings();" class="w-full accent-indigo-600" />
-                </div>
-              </div>
-            </div>
-          `}
-
-          <div class="flex gap-2">
-            <button onclick="speak('一一你好呀！这是我换的新声音，你喜欢听我给你讲故事吗？', 'zh-CN')"
-              class="flex-1 py-3 rounded-2xl bg-purple-600 text-white font-extrabold text-sm hover:bg-purple-700 transition">
-              🔊 试听中文声音
-            </button>
-            <button onclick="speak('Hello Yi Yi! Let us play and learn English together!', 'en-US')"
-              class="flex-1 py-3 rounded-2xl bg-sky-500 text-white font-extrabold text-sm hover:bg-sky-600 transition">
-              🔊 试听英文声音
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500 text-center">提示：iPhone 用户在手机「设置 → 辅助功能 → 朗读内容 → 声音」里下载“增强版”中文女声，系统音也会超级好听！</p>
-        </div>
-      `);
-    }
-
-    function setVoiceEngine(eng) {
-      state.voiceConfig = { ...(state.voiceConfig || DEFAULT_VOICE_CONFIG), engine: eng };
-      saveState();
-      openVoiceModal();
-    }
-
-    function saveVoiceSettings() {
-      const vc = { ...(state.voiceConfig || DEFAULT_VOICE_CONFIG) };
-      const gSel = document.getElementById('vc-gemini-voice');
-      const zhSel = document.getElementById('vc-zh-voice');
-      const enSel = document.getElementById('vc-en-voice');
-      const rateEl = document.getElementById('vc-rate');
-      const pitchEl = document.getElementById('vc-pitch');
-      if (gSel) vc.geminiVoice = gSel.value;
-      if (zhSel) vc.zhVoiceName = zhSel.value;
-      if (enSel) vc.enVoiceName = enSel.value;
-      if (rateEl) vc.rate = Number(rateEl.value);
-      if (pitchEl) vc.pitch = Number(pitchEl.value);
-      state.voiceConfig = vc;
-      saveState();
-    }
-
-    function toggleSound() {
-      state.soundOn = !state.soundOn;
-      if (!state.soundOn) stopAllSpeech();
-      saveState();
-      if (state.soundOn) speak('语音播报打开啦，一一你好！', 'zh-CN');
-    }
-
-    // ==========================================
-    // 3. Celebrations & Rewards
-    // ==========================================
-    function addStars(amount, domain, reason) {
-      state.stars += amount;
-      if (domain && state.progress[domain] !== undefined) {
-        state.progress[domain] = Math.min(100, state.progress[domain] + 15);
-      }
-      state.history.unshift({
-        time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-        text: reason,
-        stars: amount
+    function updateChrome() {
+      const c = CHARACTERS[state.theme] || CHARACTERS.forest;
+      document.body.className = `theme-${state.theme} antialiased selection:bg-amber-200`;
+      document.getElementById('char-name').textContent = c.name;
+      document.getElementById('hdr-stars').textContent = state.stars;
+      document.getElementById('hdr-learned').textContent = Object.keys(state.learnedChars).length;
+      if (!liveActive) document.getElementById('live-call-text').textContent = `连线${c.short}小老师（免按键实时说）`;
+      renderCartoon(0);
+      document.querySelectorAll('.folder-tab').forEach(btn => {
+        const nav = btn.getAttribute('data-nav');
+        const st = TAB_STYLES[nav];
+        btn.className = `folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition ${nav === currentView ? st.active + ' -mb-[2px] pb-3' : st.idle}`;
       });
-      state.history = state.history.slice(0, 20);
-      lastActionNote = `刚刚完成了：${reason}，获得了 ${amount} 颗星星！`;
-      saveState();
-      launchConfetti();
-      showToast('⭐', `太棒啦一一！获得 +${amount} 颗星星！`);
     }
 
-    function showToast(icon, text) {
+    function rewardStars(n, msg) {
+      state.stars += n; saveState(); celebrateCartoon('⭐'); launchConfetti(); showToast('⭐', `${msg} +${n}颗星！`);
+    }
+    function showToast(ico, msg) {
       const el = document.getElementById('toast');
-      document.getElementById('toast-icon').textContent = icon;
-      document.getElementById('toast-text').textContent = text;
-      el.classList.remove('hidden');
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+      document.getElementById('toast-ico').textContent = ico; document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add('hidden'), 2600);
     }
-
     function launchConfetti() {
-      const icons = ['⭐', '✨', '🌸', '🎉', '💛', '🌈'];
-      for (let i = 0; i < 16; i++) {
-        const span = document.createElement('span');
-        span.className = 'confetti-piece text-xl';
-        span.textContent = icons[i % icons.length];
-        span.style.left = (Math.random() * 94 + 3) + 'vw';
-        span.style.animationDuration = (1.4 + Math.random() * 1.1) + 's';
-        document.body.appendChild(span);
-        setTimeout(() => span.remove(), 2600);
+      const icons = ['⭐', '✨', '🌸', '🎉', '💛'];
+      for (let i = 0; i < 14; i++) {
+        const sp = document.createElement('span'); sp.className = 'confetti-piece text-xl'; sp.textContent = icons[i % icons.length];
+        sp.style.left = (Math.random() * 90 + 5) + 'vw'; sp.style.animationDuration = (1.3 + Math.random() * 0.9) + 's';
+        document.body.appendChild(sp); setTimeout(() => sp.remove(), 2300);
       }
     }
 
-    // ==========================================
-    // 4. Theme & Eye Care Timer
-    // ==========================================
-    function setTheme(themeId) {
-      state.theme = themeId;
-      saveState();
-      const t = THEMES[themeId];
-      lastActionNote = `刚切换到了「${t.name}」主题，现在陪她的是${t.companionName}`;
-      speak(`切换到${t.name}啦！我是${t.companionName}，随时可以找我聊天哦！`, 'zh-CN');
-      render();
-      updateChatContextBanner();
-    }
-
-    function updateHeaderUI() {
-      const t = THEMES[state.theme];
-      document.body.className = `theme-${state.theme} antialiased selection:bg-amber-200 selection:text-amber-900`;
-      const activeStickerObj = STICKERS.find(s => s.id === state.activeSticker);
-      document.getElementById('companion-emoji').textContent = t.emoji;
-      document.getElementById('companion-badge').textContent = `${t.badge} ${activeStickerObj ? activeStickerObj.icon : ''}`;
-      document.getElementById('header-greeting').textContent = t.greeting;
-      document.getElementById('star-count').textContent = state.stars;
-      document.getElementById('sound-icon').textContent = state.soundOn ? '🔊' : '🔇';
-      document.getElementById('sound-label').textContent = state.soundOn ? '语音开' : '已静音';
-      document.getElementById('eyecare-emoji').textContent = t.emoji;
-
-      // Update Floating AI Companion Button
-      document.getElementById('fab-emoji').textContent = t.emoji;
-      document.getElementById('fab-title').textContent = `和${t.shortName}说话`;
-      document.getElementById('chat-companion-emoji').textContent = t.emoji;
-      document.getElementById('chat-companion-name').textContent = `${t.companionName} AI 陪教`;
-
-      const hasKey = Boolean(state.aiConfig && state.aiConfig.apiKey && state.aiConfig.apiKey.trim());
-      const pInfo = AI_PROVIDERS[state.aiConfig?.provider || 'gemini'] || AI_PROVIDERS.gemini;
-      const dot = document.getElementById('ai-online-dot');
-      dot.className = `absolute -bottom-1 -right-1 w-4 h-4 rounded-full border-2 border-white ${hasKey ? 'bg-emerald-400' : 'bg-amber-400'}`;
-      document.getElementById('chat-mode-pill').textContent = hasKey ? `${pInfo.short} 已连接` : '体验模式';
-
-      document.querySelectorAll('[data-theme-btn]').forEach(btn => {
-        const active = btn.getAttribute('data-theme-btn') === state.theme;
-        if (active) {
-          btn.style.background = 'var(--accent)';
-          btn.style.color = '#ffffff';
-          btn.style.borderColor = 'var(--accent)';
-        } else {
-          btn.style.background = 'var(--accent-soft)';
-          btn.style.color = 'var(--accent-text)';
-          btn.style.borderColor = 'var(--border-soft)';
-        }
-      });
-    }
-
-    let eyeSecondsLeft = 15 * 60;
-    let restTimer = null;
+    let eyeLeft = 15 * 60, restInt = null;
     setInterval(() => {
       if (document.getElementById('eyecare-overlay').classList.contains('hidden')) {
-        eyeSecondsLeft = Math.max(0, eyeSecondsLeft - 1);
-        const m = String(Math.floor(eyeSecondsLeft / 60)).padStart(2, '0');
-        const s = String(eyeSecondsLeft % 60).padStart(2, '0');
-        document.getElementById('eye-timer-display').textContent = `${m}:${s}`;
-        if (eyeSecondsLeft === 0) triggerEyeCareManual();
+        eyeLeft = Math.max(0, eyeLeft - 1);
+        document.getElementById('eye-clock').textContent = `${String(Math.floor(eyeLeft/60)).padStart(2,'0')}:${String(eyeLeft%60).padStart(2,'0')}`;
+        if (eyeLeft === 0) triggerEyeCare();
       }
     }, 1000);
-
-    function triggerEyeCareManual() {
-      const overlay = document.getElementById('eyecare-overlay');
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      speak('一一，小眼睛需要休息啦！我们一起看看窗外的远方吧！', 'zh-CN');
-      let sec = 20;
-      document.getElementById('rest-countdown').textContent = sec;
-      clearInterval(restTimer);
-      restTimer = setInterval(() => {
-        sec = Math.max(0, sec - 1);
-        document.getElementById('rest-countdown').textContent = sec;
-        if (sec === 0) clearInterval(restTimer);
-      }, 1000);
+    function triggerEyeCare() {
+      const ov = document.getElementById('eyecare-overlay'); ov.classList.remove('hidden'); ov.classList.add('flex');
+      let s = 20; document.getElementById('rest-sec').textContent = s; clearInterval(restInt);
+      restInt = setInterval(() => { s = Math.max(0, s - 1); document.getElementById('rest-sec').textContent = s; if (s === 0) clearInterval(restInt); }, 1000);
     }
-
     function closeEyeCare() {
-      clearInterval(restTimer);
-      eyeSecondsLeft = 15 * 60;
-      const overlay = document.getElementById('eyecare-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
+      clearInterval(restInt); eyeLeft = 15 * 60;
+      const ov = document.getElementById('eyecare-overlay'); ov.classList.add('hidden'); ov.classList.remove('flex');
     }
 
-    // ==========================================
-    // 5. Learning Content Data (Age 5.5 - 6)
-    // ==========================================
-    const ENGLISH_LISTEN_QS = [
-      { word: 'Apple', sentence: 'I like red apples!', answer: '🍎', options: [{ e: '🍎', l: 'Apple' }, { e: '🍌', l: 'Banana' }, { e: '🐱', l: 'Cat' }] },
-      { word: 'Butterfly', sentence: 'Look! A pretty butterfly!', answer: '🦋', options: [{ e: '🐶', l: 'Dog' }, { e: '🦋', l: 'Butterfly' }, { e: '🚗', l: 'Car' }] },
-      { word: 'Rainbow', sentence: 'The rainbow has seven colors!', answer: '🌈', options: [{ e: '🌈', l: 'Rainbow' }, { e: '🌙', l: 'Moon' }, { e: '❄️', l: 'Snow' }] },
-      { word: 'Elephant', sentence: 'The elephant has a long nose!', answer: '🐘', options: [{ e: '🐰', l: 'Rabbit' }, { e: '🐟', l: 'Fish' }, { e: '🐘', l: 'Elephant' }] },
-      { word: 'Strawberry', sentence: 'Yummy sweet strawberry!', answer: '🍓', options: [{ e: '🍓', l: 'Strawberry' }, { e: '🍇', l: 'Grape' }, { e: '🍉', l: 'Watermelon' }] }
-    ];
-
-    const ENGLISH_PHONICS = [
-      { letters: ['c', 'a', 't'], word: 'cat', emoji: '🐱', tip: '小猫咪喵喵叫' },
-      { letters: ['d', 'o', 'g'], word: 'dog', emoji: '🐶', tip: '忠诚的小狗狗' },
-      { letters: ['s', 'u', 'n'], word: 'sun', emoji: '☀️', tip: '暖洋洋的大太阳' },
-      { letters: ['b', 'u', 's'], word: 'bus', emoji: '🚌', tip: '嘀嘀嘀，大巴士' },
-      { letters: ['h', 'a', 't'], word: 'hat', emoji: '👒', tip: '漂亮的小帽子' }
-    ];
-
-    const ENGLISH_SPEAK = [
-      { en: 'Good morning!', zh: '早上好！', scene: '🌅 起床见到爸爸妈妈时说' },
-      { en: 'Thank you very much!', zh: '非常感谢你！', scene: '🎁 收到帮助或礼物时说' },
-      { en: 'I am happy today!', zh: '我今天很开心！', scene: '😊 分享自己的好心情' },
-      { en: 'May I have some water, please?', zh: '请问我可以喝点水吗？', scene: '🥤 礼貌地请求喝水' }
-    ];
-
-    const MATH_QS = [
-      {
-        type: 'add', prompt: '树上有 4 个红苹果，又长出了 3 个青苹果，一共有几个苹果呀？',
-        visualA: '🍎🍎🍎🍎', visualB: '🍏🍏🍏', op: '+', answer: 7, options: [6, 7, 8],
-        hint: '一一别着急，我们一起用手指着数一数：左边有 4 个，接着数 5、6、7！'
-      },
-      {
-        type: 'sub', prompt: '草地上有 8 只小蝴蝶，飞走了 3 只，还剩下几只小蝴蝶？',
-        visualA: '🦋🦋🦋🦋🦋', visualB: '🦋🦋🦋 (飞走啦)', op: '-', answer: 5, options: [4, 5, 6],
-        hint: '一共有 8 只，藏起来 3 只，数一数没飞走的那一边有几只呀？'
-      },
-      {
-        type: 'pattern', prompt: '小小逻辑侦探！仔细观察规律，问号的地方应该放什么？',
-        sequence: ['🌸', '⭐', '🌸', '⭐', '🌸', '❓'], answer: '⭐', options: ['🌸', '⭐', '🍀'],
-        hint: '大声读出来就能发现秘密：花朵、星星、花朵、星星、花朵……下一个是？'
-      },
-      {
-        type: 'add', prompt: '一一有 6 颗草莓，小伙伴又送了 5 颗，凑十法想一想，现在一共有几颗？',
-        visualA: '🍓🍓🍓🍓🍓🍓', visualB: '🍓🍓🍓🍓🍓', op: '+', answer: 11, options: [10, 11, 12],
-        hint: '6 和 4 凑成 10！从右边拿 4 颗给左边变成 10 颗，右边还剩 1 颗，10 加 1 等于多少呀？'
-      },
-      {
-        type: 'pattern', prompt: '小火车排队啦！下一个上车的小动物是谁呢？',
-        sequence: ['🐰', '🐻', '🦊', '🐰', '🐻', '❓'], answer: '🦊', options: ['🐰', '🐻', '🦊'],
-        hint: '它们是 3 个好朋友一组循环排队哦：小兔、小熊、小狐狸……'
-      }
-    ];
-
-    const STORY_CHARS = [
-      { char: '明', pinyin: 'míng', emoji: '☀️🌙', story: '左边是太阳“日”，右边是月亮“月”。太阳和月亮在一起，世界就变得好“明亮”！', words: ['明天', '明亮', '聪明'], feynman: '一一小老师，你能告诉我为什么“日”加“月”是“明”吗？' },
-      { char: '休', pinyin: 'xiū', emoji: '🧍🌳', story: '一个人（亻）走累了，靠在大树（木）旁边乘凉，这就是“休息”的“休”！', words: ['休息', '午休', '休假'], feynman: '一一小老师，如果你在公园走累了，用“休”字怎么讲给小伙伴听呀？' },
-      { char: '森', pinyin: 'sēn', emoji: '🌳🌳🌳', story: '一棵树是“木”，两棵树是“林”，三棵好多好多大树在一起，就是大“森林”！', words: ['森林', '阴森'], feynman: '一一小老师，你能说说“木、林、森”有什么不一样吗？' },
-      { char: '好', pinyin: 'hǎo', emoji: '👩‍👧💛', story: '妈妈（女）温柔地抱着小宝宝（子），在一起特别幸福，这就是“好”！', words: ['你好', '好朋友', '很好'], feynman: '一一小老师，今天发生了一件什么“好事”想分享给我听吗？' }
-    ];
-
-    const EMOTION_SCENARIOS = [
-      {
-        title: '搭好的高楼积木突然倒了！', emoji: '🧱😢',
-        desc: '一一花了好久搭好的漂亮城堡，不小心碰倒了，心里突然觉得好委屈、好生气……这时候怎么做好呢？',
-        choices: [
-          { text: '气得把积木全扔在地上大哭', good: false, reply: '生气和难过是很正常的情绪哦！不过扔积木可能会砸到小脚丫。我们先深呼吸三次，再看看更好的办法？' },
-          { text: '像吹蒲公英一样深呼吸 3 次，告诉自己“我能再搭一个更稳的！”', good: true, reply: '哇！一一的情绪控制超棒！“蒲公英深呼吸”是魔法咒语，冷静下来再搭，还能发现怎么搭更稳固呢！' },
-          { text: '请妈妈或者小伙伴一起帮忙重新搭', good: true, reply: '太聪明啦！遇到困难时主动寻求帮助，和大家一起合作，也是超级厉害的大本领！' }
-        ]
-      },
-      {
-        title: '好朋友也想玩我最喜欢的玩具', emoji: '🧸🤝',
-        desc: '在一年级的新教室里，同桌小朋友也很想玩你的贴纸书，可是你也正在玩，怎么办呀？',
-        choices: [
-          { text: '温柔地商量：“我先玩 5 分钟，然后换你玩，或者我们一起玩好吗？”', good: true, reply: '满分高情商！既保护了自己的感受，又礼貌地表达了分享的意愿，大家都会超级喜欢和一一做朋友！' },
-          { text: '直接把书抢过来不理他', good: false, reply: '护着自己心爱的东西可以理解，但如果直接不理人，小伙伴可能会伤心哦。试试用温柔的话把想法说出来？' }
-        ]
-      }
-    ];
-
-    const SCIENCE_WHYS = [
-      { q: '为什么雨后会出现彩虹？', emoji: '🌈', a: '太阳光看起来是白色的，其实里面藏着赤橙黄绿青蓝紫 7 种颜色！下完雨后，空气里的小水滴就像无数颗小棱镜，把太阳光拆开，彩虹就出现啦！' },
-      { q: '为什么星星在夜空会一闪一闪的？', emoji: '✨', a: '其实星星自己一直在稳稳地发光，并没有真的眨眼睛哦！只是星光穿过地球周围流动的空气时被轻轻晃动了，所以我们看起来像在眨眼！' },
-      { q: '为什么秋天树叶会变黄掉下来？', emoji: '🍂', a: '冬天快到时，大树为了节省水分和能量过冬，就会把绿色的叶绿素收回去，树叶露出黄色和红色，轻轻飘落就像给大地盖上温暖的被子！' }
-    ];
-
-    let engTab = 'listen';
-    let engListenIdx = 0;
-    let engPhonicsIdx = 0;
-    let phonicsClicked = [false, false, false];
-    let mathIdx = 0;
-    let mathHintVisible = false;
-    let storyIdx = 0;
-    let emoIdx = 0;
-    let emoFeedback = null;
-    let sciIdx = 0;
-
-    // ==========================================
-    // 6. Live Context Awareness Engine (Core!)
-    // ==========================================
-    function getLiveContext() {
-      const t = THEMES[state.theme];
-      const doneHabits = state.habits.filter(h => h.done).length;
-      let locationLabel = '成长地图首页';
-      let screenDetail = '一一正在主地图上挑选今天想去探险的岛屿（英语、数感、故事表达、生活习惯、情绪科学）。';
-      let quickChips = ['给我讲个小故事', '今天我们先玩哪个岛？', '用英语夸夸我！'];
-
-      if (currentView === 'english') {
-        if (engTab === 'listen') {
-          const q = ENGLISH_LISTEN_QS[engListenIdx % ENGLISH_LISTEN_QS.length];
-          locationLabel = `英语奇遇岛 · 听音寻宝（${q.word}）`;
-          screenDetail = `正在玩“英语听音寻宝”，当前题目是单词 "${q.word}"（例句：${q.sentence}），选项有：${q.options.map(o => o.l).join('、')}。引导她听发音并联想特征，不要直接告诉中文翻译，可以给趣味英文/中文线索。`;
-          quickChips = ['这个单词怎么读？', '给我一点小提示', '用它造个有趣句子'];
-        } else if (engTab === 'phonics') {
-          const p = ENGLISH_PHONICS[engPhonicsIdx % ENGLISH_PHONICS.length];
-          locationLabel = `英语奇遇岛 · 自然拼读（${p.word}）`;
-          screenDetail = `正在玩“自然拼读 Phonics”，当前拼读单词是 "${p.word}"（字母：${p.letters.join(' - ')}，意思是：${p.tip}）。鼓励一一把三个字母的音连起来读！`;
-          quickChips = ['教我拼这个词', '还有什么词像它？', '我读得对吗？'];
-        } else {
-          locationLabel = '英语奇遇岛 · 生活开口说';
-          screenDetail = `正在练习生活高频英文短句（Good morning / Thank you very much / I am happy today / May I have some water, please?）。如果一一对你说英文，请热烈夸奖并用简单英文陪她对话！`;
-          quickChips = ['Good morning!', 'I am happy today!', '和我练英语对话'];
-        }
-      } else if (currentView === 'math') {
-        const q = MATH_QS[mathIdx % MATH_QS.length];
-        locationLabel = '数感逻辑岛 · 正在做题';
-        screenDetail = `一一正在做数感逻辑题：「${q.prompt}」。正确答案是「${q.answer}」（重要：绝对不要直接说出答案 ${q.answer}！请用数水果、掰手指或凑十法一步步启发一一自己说出来）。教学提示思路：${q.hint}`;
-        quickChips = ['这道题我有点不会', '带我一起数一数', '我算出来啦！'];
-      } else if (currentView === 'story') {
-        const c = STORY_CHARS[storyIdx % STORY_CHARS.length];
-        locationLabel = `故事表达岛 · 汉字「${c.char}」`;
-        screenDetail = `一一正在学汉字「${c.char}（${c.pinyin}）」，象形故事是：${c.story}。现在的“费曼小老师”挑战问题是：「${c.feynman}」。如果一一开口给你讲，请认真倾听她的表达，给出具体的过程型表扬并温柔追问一个生活小问题！`;
-        quickChips = ['我来给你讲这个字！', '还能组什么词呀？', '再讲一遍汉字故事'];
-      } else if (currentView === 'habit') {
-        locationLabel = `生活习惯岛（已完成 ${doneHabits}/${state.habits.length}）`;
-        screenDetail = `一一正在查看每日生活习惯任务（包含刷牙、整理书包、收玩具、找3个圆形东西等）。已完成 ${doneHabits} 项。鼓励她养成一年级小学生的独立好习惯！`;
-        quickChips = ['我刷完牙啦！', '书包怎么整理才整齐？', '教我一句习惯英语'];
-      } else if (currentView === 'emotion') {
-        const em = EMOTION_SCENARIOS[emoIdx % EMOTION_SCENARIOS.length];
-        const sc = SCIENCE_WHYS[sciIdx % SCIENCE_WHYS.length];
-        locationLabel = '情绪与探索岛';
-        screenDetail = `一一正在看情绪小剧场「${em.title}」和十万个为什么「${sc.q}」。用温暖共情的语气倾听她的想法，保护她的好奇心。`;
-        quickChips = ['我生气的时候怎么办？', '彩虹还有什么秘密？', '为什么星星会发光？'];
-      }
-
-      const systemPrompt = `你是“${t.companionName}”，是 5 岁半到 6 岁可爱女孩「一一」的专属 AI 互动陪教伙伴（她明年上小学一年级）。
-【核心教育理念（中西合璧）】
-1. 快乐启发：保护好奇心，永远温暖、有耐心、零批评，把“答错了”当成“发现新线索”。
-2. 扎实引导：做题时绝不直接剧透最终答案！用苏格拉底式提问、生活比喻、数一数或费曼学习法（请一一当小老师讲给你听）引导她自己想明白。
-3. 表达风格：严格面向 6 岁儿童，口语化、温柔俏皮、像好朋友聊天。**每次回复必须简短（2～3句话，不超过 80 个汉字）**，方便语音朗读，不要使用 Markdown 列表或复杂术语。
-4. 英文互动：如果一一在英语岛或对你说英文，自然用简单地道的短句中英双语鼓励她。
-
-【一一此刻的实时状态】
-- 当前世界：${t.name}（你是${t.companionName}）
-- 当前位置：${locationLabel}
-- 屏幕上的实时内容：${screenDetail}
-- 刚刚发生的事：${lastActionNote}
-- 当前魔法星星：${state.stars} 颗；今日生活习惯已完成 ${doneHabits}/${state.habits.length} 项。`;
-
-      return { locationLabel, screenDetail, systemPrompt, quickChips };
-    }
-
-    // ==========================================
-    // 7. Context-Aware AI Chat & Voice Engine
-    // ==========================================
-    let chatOpen = false;
-    let chatMessages = [];
-    let speechLang = 'zh-CN';
-    let isListening = false;
-    let recognition = null;
-    let aiThinking = false;
-
-    function openAIChat() {
-      chatOpen = true;
-      document.getElementById('ai-fab-wrap').classList.add('hidden');
-      const panel = document.getElementById('ai-chat-panel');
-      panel.classList.remove('hidden');
-      panel.classList.add('flex');
-
-      // Auto-switch speech recognition language on English island
-      speechLang = currentView === 'english' ? 'en-US' : 'zh-CN';
-      updateSpeechLangBtn();
-
-      if (chatMessages.length === 0) {
-        const t = THEMES[state.theme];
-        const ctx = getLiveContext();
-        const welcome = `一一你好呀！我是${t.companionName}～我正陪你在「${ctx.locationLabel}」呢！有什么想问我的，直接点下面的大麦克风说话吧！`;
-        chatMessages.push({ role: 'assistant', text: welcome });
-        speak(welcome, 'zh-CN');
-      }
-      updateChatContextBanner();
-      renderChatMessages();
-    }
-
-    function closeAIChat() {
-      chatOpen = false;
-      stopVoiceRecognition();
-      document.getElementById('ai-chat-panel').classList.add('hidden');
-      document.getElementById('ai-chat-panel').classList.remove('flex');
-      document.getElementById('ai-fab-wrap').classList.remove('hidden');
-    }
-
-    function updateChatContextBanner() {
-      const ctx = getLiveContext();
-      const pill = document.getElementById('chat-context-pill');
-      if (pill) pill.textContent = `📍 正在：${ctx.locationLabel}`;
-      const chipsWrap = document.getElementById('chat-quick-chips');
-      if (chipsWrap) {
-        chipsWrap.innerHTML = ctx.quickChips.map(ch => `
-          <button onclick="sendUserMessage('${ch.replace(/'/g, "\\'")}')"
-            class="shrink-0 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100 transition">
-            💬 ${ch}
-          </button>
-        `).join('');
+    // =========================================================================
+    // 6. Stage Views (Every switch auto-syncs with Live Call!)
+    // =========================================================================
+    function navigate(v) {
+      currentView = v;
+      if (v === 'hanzi' && hanziMode === 'quiz') prepareHanziQuiz();
+      renderStage();
+      updateChrome();
+      // Auto-sync live call whenever Yi Yi switches subject!
+      if (liveActive) {
+        sendScreenContextToLive(`一一刚刚切换到了新画面：${describeCurrentScreen()}。请简短自然地回应并带她开始！`, true);
       }
     }
 
-    function toggleSpeechLang() {
-      speechLang = speechLang === 'zh-CN' ? 'en-US' : 'zh-CN';
-      updateSpeechLangBtn();
-      showToast('🎤', speechLang === 'zh-CN' ? '已切换为听中文' : '已切换为听英文 English');
-    }
-
-    function updateSpeechLangBtn() {
-      const btn = document.getElementById('speech-lang-btn');
-      if (btn) btn.textContent = speechLang === 'zh-CN' ? '听中文' : '听英文';
-    }
-
-    function renderChatMessages() {
-      const wrap = document.getElementById('chat-messages');
-      if (!wrap) return;
-      const t = THEMES[state.theme];
-      wrap.innerHTML = chatMessages.map((m, idx) => {
-        if (m.role === 'user') {
-          return `
-            <div class="flex justify-end">
-              <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-tr-sm bg-indigo-600 text-white text-sm font-medium shadow-sm">
-                ${escapeHtml(m.text)}
-              </div>
-            </div>
-          `;
-        }
-        return `
-          <div class="flex items-start gap-2">
-            <div class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-lg shrink-0">${t.emoji}</div>
-            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-800 text-sm leading-relaxed shadow-sm">
-              <div>${escapeHtml(m.text)}</div>
-              <button onclick="speak(chatMessages[${idx}].text)" class="mt-1.5 text-[11px] font-bold text-indigo-600 hover:underline">🔊 再听一遍</button>
-            </div>
-          </div>
-        `;
-      }).join('') + (aiThinking ? `
-        <div class="flex items-start gap-2">
-          <div class="w-8 h-8 rounded-full bg-amber-100 flex items-center justify-center text-lg shrink-0">${t.emoji}</div>
-          <div class="px-3.5 py-2.5 rounded-2xl bg-white border border-slate-200 text-slate-400 text-xs font-bold">
-            ${t.shortName}正在认真听并思考中... ✨
-          </div>
-        </div>
-      ` : '');
-      wrap.scrollTop = wrap.scrollHeight;
-    }
-
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function sendChatInput() {
-      const inp = document.getElementById('chat-input');
-      const val = inp.value.trim();
-      if (!val) return;
-      inp.value = '';
-      sendUserMessage(val);
-    }
-
-    // Browser Native Speech Recognition (STT)
-    function toggleVoiceRecognition() {
-      if (isListening) {
-        stopVoiceRecognition();
-        return;
-      }
-      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SR) {
-        showToast('💡', '当前浏览器暂不支持麦克风识别，请用 Safari / Chrome 打开，或直接打字聊天哦！');
-        return;
-      }
-      try {
-        window.speechSynthesis?.cancel();
-        recognition = new SR();
-        recognition.lang = speechLang;
-        recognition.interimResults = true;
-        recognition.continuous = false;
-
-        let finalTranscript = '';
-        isListening = true;
-        updateMicButtonUI(true, '正在听一一说话...（说完自动回答）');
-
-        recognition.onresult = (event) => {
-          let interim = '';
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
-            else interim += event.results[i][0].transcript;
-          }
-          const preview = (finalTranscript || interim).trim();
-          if (preview) updateMicButtonUI(true, `听到了：“${preview}”`);
-        };
-
-        recognition.onerror = (e) => {
-          stopVoiceRecognition();
-          if (e.error === 'not-allowed') {
-            showToast('🎤', '需要允许麦克风权限哦！如果是在预览窗口，请用手机浏览器直接打开文件。');
-          } else if (e.error !== 'no-speech') {
-            showToast('🎤', '没太听清，点一下再说一遍吧～');
-          }
-        };
-
-        recognition.onend = () => {
-          const textToSend = finalTranscript.trim();
-          stopVoiceRecognition();
-          if (textToSend) sendUserMessage(textToSend);
-        };
-
-        recognition.start();
-      } catch (err) {
-        stopVoiceRecognition();
-        showToast('🎤', '启动麦克风失败，请用手机 Safari / Chrome 浏览器打开哦！');
-      }
-    }
-
-    function stopVoiceRecognition() {
-      isListening = false;
-      try { recognition?.stop(); } catch (e) {}
-      updateMicButtonUI(false, '点一下开始说话，小伙伴在听哦');
-    }
-
-    function updateMicButtonUI(listening, label) {
-      const btn = document.getElementById('big-mic-btn');
-      const txt = document.getElementById('mic-btn-text');
-      const icon = document.getElementById('mic-btn-icon');
-      if (!btn) return;
-      if (listening) {
-        btn.classList.add('mic-listening');
-        icon.textContent = '🔴';
-      } else {
-        btn.classList.remove('mic-listening');
-        icon.textContent = '🎤';
-      }
-      txt.textContent = label;
-    }
-
-    // Call Configured AI Provider (Gemini / DeepSeek / Qwen / Doubao / OpenAI)
-    async function sendUserMessage(userText) {
-      if (aiThinking) return;
-      chatMessages.push({ role: 'user', text: userText });
-      aiThinking = true;
-      renderChatMessages();
-
-      const ctx = getLiveContext();
-      const cfg = state.aiConfig || {};
-      let reply = '';
-
-      if (!cfg.apiKey || !cfg.apiKey.trim()) {
-        // Smart Context-Aware Offline Demo Fallback (when API key not yet set)
-        await new Promise(r => setTimeout(r, 550));
-        reply = buildOfflineSmartReply(userText, ctx);
-      } else {
-        try {
-          reply = await callRealAI(userText, ctx.systemPrompt, cfg);
-        } catch (err) {
-          reply = `哎呀，小伙伴的魔法信号刚才闪了一下（${err.message || '连接失败'}）。请妈妈在右上角「家长与AI设置」里检查一下网络或 API Key 哦！`;
-        }
-      }
-
-      aiThinking = false;
-      chatMessages.push({ role: 'assistant', text: reply });
-      renderChatMessages();
-      speak(reply);
-    }
-
-    async function callRealAI(userText, systemPrompt, cfg) {
-      const provider = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.gemini;
-      const apiKey = cfg.apiKey.trim();
-      const model = (cfg.model || provider.defaultModel).trim();
-      const recentHistory = chatMessages.slice(-8, -1); // exclude current user msg already appended
-
-      if (provider.type === 'gemini') {
-        const base = (cfg.baseUrl || provider.baseUrl).replace(/\/$/, '');
-        const url = `${base}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const contents = recentHistory.map(m => ({
-          role: m.role === 'assistant' ? 'model' : 'user',
-          parts: [{ text: m.text }]
-        }));
-        contents.push({ role: 'user', parts: [{ text: userText }] });
-
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.75, maxOutputTokens: 220 }
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!text) throw new Error('未返回有效内容');
-        return text.trim();
-      } else {
-        // OpenAI-compatible (DeepSeek, Qwen, Doubao, OpenAI)
-        const base = (cfg.baseUrl || provider.baseUrl).replace(/\/$/, '');
-        const url = `${base}/chat/completions`;
-        const messages = [
-          { role: 'system', content: systemPrompt },
-          ...recentHistory.map(m => ({ role: m.role, content: m.text })),
-          { role: 'user', content: userText }
-        ];
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({ model, messages, temperature: 0.75, max_tokens: 220 })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-        const text = data?.choices?.[0]?.message?.content;
-        if (!text) throw new Error('未返回有效内容');
-        return text.trim();
-      }
-    }
-
-    function buildOfflineSmartReply(userText, ctx) {
-      const t = THEMES[state.theme];
-      if (currentView === 'math') {
-        const q = MATH_QS[mathIdx % MATH_QS.length];
-        return `一一别着急！${t.shortName}看到你正在做这道题啦～${q.hint}（小提示：让妈妈在右上角接入 Gemini，我就能陪你自由聊任何天啦！）`;
-      }
-      if (currentView === 'english') {
-        return `Great try, Yi Yi! 你在英语奇遇岛表现超棒！试着大声跟我读一遍，再让妈妈在右上角接上 Gemini，我就能当你的专属英文外教啦！`;
-      }
-      if (currentView === 'story') {
-        const c = STORY_CHARS[storyIdx % STORY_CHARS.length];
-        return `哇！一一小老师讲得真认真！关于「${c.char}」字，你记住了它的画面故事就超厉害啦！（接入 Gemini 后我还能听懂你编的每一个新故事哦～）`;
-      }
-      return `${t.shortName}听到你说的“${userText}”啦！一一现在已经有 ${state.stars} 颗星星咯～请妈妈点右上角「家长与AI设置」填入 Gemini 密钥，我就能真正变聪明陪你无限聊天啦！`;
-    }
-
-    // ==========================================
-    // 8. Main View Renderers
-    // ==========================================
-    function navigate(view) {
-      currentView = view;
-      mathHintVisible = false;
-      emoFeedback = null;
-      phonicsClicked = [false, false, false];
-      lastActionNote = `刚刚进入了页面：${view}`;
-      render();
-      updateChatContextBanner();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function render() {
-      updateHeaderUI();
-      const root = document.getElementById('main-view');
-      if (currentView === 'home') root.innerHTML = renderHome();
-      else if (currentView === 'english') root.innerHTML = renderEnglish();
-      else if (currentView === 'math') root.innerHTML = renderMath();
-      else if (currentView === 'story') root.innerHTML = renderStory();
-      else if (currentView === 'habit') root.innerHTML = renderHabit();
-      else if (currentView === 'emotion') root.innerHTML = renderEmotion();
-      updateChatContextBanner();
+    function renderStage() {
+      const st = document.getElementById('stage');
+      if (currentView === 'home') st.innerHTML = renderHome();
+      else if (currentView === 'hanzi') { st.innerHTML = renderHanzi(); if (hanziMode === 'write') initWriteCanvas(); }
+      else if (currentView === 'chinese_more') st.innerHTML = renderChineseMore();
+      else if (currentView === 'math') st.innerHTML = renderMath();
+      else if (currentView === 'english') st.innerHTML = renderEnglish();
     }
 
     function renderHome() {
-      const t = THEMES[state.theme];
-      const doneHabits = state.habits.filter(h => h.done).length;
-      const hasKey = Boolean(state.aiConfig?.apiKey?.trim());
-      const islands = [
-        { id: 'english', icon: '🇬🇧', badge: '重点推荐', title: '英语奇遇岛', sub: '听音寻宝 · 自然拼读 · 生活口语', prog: state.progress.english, grad: 'from-sky-400 to-indigo-500' },
-        { id: 'math', icon: '🔢', badge: '思维扎实', title: '数感逻辑岛', sub: '具象加减 · 凑十法 · 找规律侦探', prog: state.progress.math, grad: 'from-amber-400 to-orange-500' },
-        { id: 'story', icon: '📖', badge: '费曼小老师', title: '故事表达岛', sub: '象形趣味识字 · 一一当小老师讲出来', prog: state.progress.story, grad: 'from-rose-400 to-pink-500' },
-        { id: 'habit', icon: '🌟', badge: `今日 ${doneHabits}/${state.habits.length}`, title: '生活习惯岛', sub: '自理打卡 · 线下寻宝 · 双语磨耳朵', prog: Math.round((doneHabits / Math.max(1, state.habits.length)) * 100), grad: 'from-emerald-400 to-teal-500' },
-        { id: 'emotion', icon: '💛', badge: '情商+科学', title: '情绪与探索岛', sub: '情景小剧场 · 每日十万个为什么', prog: state.progress.emotion, grad: 'from-purple-400 to-fuchsia-500' }
-      ];
+      const learnedCount = Object.keys(state.learnedChars).length;
+      const pct = Math.round((learnedCount / ALL_CHARS.length) * 100);
+      const nextChars = ALL_CHARS.filter(c => !state.learnedChars[c.ch]).slice(0, 4);
+      const reviewChars = ALL_CHARS.filter(c => state.learnedChars[c.ch]).slice(-4);
 
       return `
-        <section class="rounded-3xl p-5 sm:p-6 text-white shadow-lg mb-5 relative overflow-hidden" style="background: var(--hero-grad);">
-          <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div class="text-xs font-bold uppercase tracking-wider opacity-90 mb-1">${t.deco} ${t.name} · AI 实时语音陪教</div>
-              <h2 class="text-2xl sm:text-3xl font-extrabold mb-1.5">${t.heroTitle}</h2>
-              <p class="text-sm sm:text-base opacity-95 max-w-xl">${t.heroSub}</p>
+              <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">🎯 每日 10 分钟小探险</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold mt-2">一年级上册生字进度：${learnedCount} / ${ALL_CHARS.length} 字</h2>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openAIChat()"
-                class="shrink-0 px-4 py-3 rounded-2xl bg-white text-slate-900 font-extrabold text-sm shadow-md hover:scale-105 transition flex items-center gap-1.5">
-                <span>🎤</span> 和${t.shortName}聊天
-              </button>
-              <button onclick="navigate('english')"
-                class="shrink-0 px-4 py-3 rounded-2xl bg-slate-900/25 border border-white/40 text-white font-extrabold text-sm hover:bg-slate-900/35 transition flex items-center gap-1.5">
-                <span>🚀</span> 开始闯关
-              </button>
-            </div>
-          </div>
-        </section>
-
-        ${!hasKey ? `
-          <div class="mb-4 p-3.5 rounded-2xl bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
-            <div><strong>✨ 提示妈妈：</strong>当前为离线体验模式。点右上角<strong>「家长与AI设置」</strong>接入 Gemini（或 DeepSeek/通义千问），${t.shortName}就能实时看懂题目并陪一一自由语音对话啦！</div>
-            <button onclick="openParentGate()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-amber-950 font-extrabold text-xs shrink-0">去接入 AI →</button>
-          </div>
-        ` : ''}
-
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-          ${islands.map(isl => `
-            <button onclick="navigate('${isl.id}'); speak('欢迎来到${isl.title}！', 'zh-CN')"
-              class="island-card glass-card rounded-3xl p-5 text-left shadow-sm flex flex-col justify-between gap-4">
-              <div class="flex items-start justify-between gap-2">
-                <div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${isl.grad} text-white flex items-center justify-center text-3xl shadow-md">${isl.icon}</div>
-                <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">${isl.badge}</span>
-              </div>
-              <div>
-                <h3 class="text-lg font-extrabold mb-1">${isl.title}</h3>
-                <p class="text-xs sm:text-sm" style="color: var(--text-sub);">${isl.sub}</p>
-              </div>
-              <div>
-                <div class="flex justify-between text-xs font-bold mb-1" style="color: var(--text-sub);">
-                  <span>探索进度</span><span>${isl.prog}%</span>
-                </div>
-                <div class="w-full h-2.5 rounded-full bg-slate-200/70 overflow-hidden">
-                  <div class="h-full rounded-full bg-gradient-to-r ${isl.grad} transition-all duration-500" style="width: ${Math.max(8, isl.prog)}%"></div>
-                </div>
-              </div>
+            <button onclick="startTodayHanzi()" class="btn-3d px-6 py-3 rounded-full text-white font-extrabold text-sm sm:text-base" style="background: var(--hero);">
+              🚀 开始今天认字！
             </button>
-          `).join('')}
-
-          <button onclick="openTreasureModal()"
-            class="island-card glass-card rounded-3xl p-5 text-left shadow-sm flex flex-col justify-between gap-4 border-dashed">
-            <div class="flex items-start justify-between">
-              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-yellow-400 to-amber-500 text-white flex items-center justify-center text-3xl shadow-md">🎁</div>
-              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">已解锁 ${state.unlockedStickers.length}/${STICKERS.length}</span>
+          </div>
+          <div class="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden border border-slate-200">
+            <div class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all" style="width: ${Math.max(5, pct)}%"></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="p-4 rounded-3xl bg-rose-50/90 border-2 border-rose-200">
+              <div class="text-xs font-extrabold text-rose-700 mb-2.5">🌱 今天新认识这 4 个课本生字（点一个开始）：</div>
+              <div class="grid grid-cols-4 gap-2">
+                ${nextChars.map(c => `
+                  <button onclick="jumpToChar('${c.lessonId}','${c.ch}')" class="btn-3d py-2.5 rounded-2xl bg-white border-2 border-rose-200 text-center hover:scale-105 transition">
+                    <div class="text-[11px] text-rose-500 font-bold">${c.py}</div>
+                    <div class="text-2xl font-extrabold text-slate-800">${c.ch}</div>
+                  </button>
+                `).join('')}
+              </div>
             </div>
-            <div>
-              <h3 class="text-lg font-extrabold mb-1">一一的魔法藏宝屋</h3>
-              <p class="text-xs sm:text-sm" style="color: var(--text-sub);">用闯关赚来的星星，解锁可爱徽章和妈妈的现实奖励！</p>
-            </div>
-            <div class="flex items-center gap-1.5 text-xl">
-              ${STICKERS.map(s => `<span class="${state.unlockedStickers.includes(s.id) ? '' : 'opacity-25 grayscale'}">${s.icon}</span>`).join('')}
-            </div>
-          </button>
-        </section>
-      `;
-    }
-
-    function backBar(title, icon, subtitle) {
-      const t = THEMES[state.theme];
-      return `
-        <div class="glass-card rounded-3xl p-4 mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <button onclick="navigate('home')" class="px-3.5 py-2 rounded-2xl font-extrabold text-sm transition hover:scale-105"
-              style="background: var(--accent-soft); color: var(--accent-text);">← 返回地图</button>
-            <div>
-              <h2 class="text-lg sm:text-xl font-extrabold flex items-center gap-1.5">${icon} ${title}</h2>
-              <p class="text-xs" style="color: var(--text-sub);">${subtitle}</p>
+            <div class="p-4 rounded-3xl bg-emerald-50/90 border-2 border-emerald-200">
+              <div class="text-xs font-extrabold text-emerald-700 mb-2.5">🔁 复习巩固（昨天认识的好朋友）：</div>
+              <div class="flex flex-wrap gap-2">
+                ${reviewChars.length ? reviewChars.map(c => `<button onclick="jumpToChar('${c.lessonId}','${c.ch}')" class="btn-3d px-3.5 py-2 rounded-2xl bg-white border-2 border-emerald-200 font-extrabold text-lg">${c.ch}</button>`).join('') : '<span class="text-xs font-bold text-emerald-700">认完几个新字后，这里会自动帮一一安排间隔复习哦！</span>'}
+              </div>
             </div>
           </div>
-          <button onclick="openAIChat()" class="px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold text-white shadow transition hover:scale-105"
-            style="background: var(--hero-grad);">
-            🎤 问问${t.shortName}
-          </button>
         </div>
       `;
     }
 
-    // Island 1: English
-    function renderEnglish() {
-      const tabs = [
-        { id: 'listen', label: '🎧 听音寻宝' },
-        { id: 'phonics', label: '🪄 自然拼读 Phonics' },
-        { id: 'speak', label: '🗣️ 生活开口说' }
-      ];
-      let bodyHtml = '';
-      if (engTab === 'listen') {
-        const q = ENGLISH_LISTEN_QS[engListenIdx % ENGLISH_LISTEN_QS.length];
-        bodyHtml = `
-          <div class="text-center py-3">
-            <p class="text-sm font-bold mb-3" style="color: var(--text-sub);">点一下大喇叭，听英文直接找出对应的宝贝吧！</p>
-            <button onclick="speak('${q.word}. ${q.sentence}', 'en-US')"
-              class="mx-auto px-7 py-4 rounded-3xl bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold text-lg shadow-lg hover:scale-105 active:scale-95 transition flex items-center gap-3 mb-2">
-              <span class="text-3xl">🔊</span>
-              <div class="text-left">
-                <div>听一听：${q.word}</div>
-                <div class="text-xs font-normal opacity-90">${q.sentence}</div>
+    function startTodayHanzi() {
+      const next = ALL_CHARS.find(c => !state.learnedChars[c.ch]) || ALL_CHARS[0];
+      jumpToChar(next.lessonId, next.ch);
+    }
+
+    function jumpToChar(lessonId, charStr) {
+      const lIdx = GRADE1_LESSONS.findIndex(l => l.id === lessonId);
+      if (lIdx >= 0) {
+        state.currentLessonIdx = lIdx;
+        const cIdx = GRADE1_LESSONS[lIdx].chars.findIndex(c => c.ch === charStr);
+        state.currentCharIdx = Math.max(0, cIdx);
+      }
+      hanziMode = 'learn';
+      currentView = 'hanzi';
+      saveState();
+      renderStage();
+      announceCurrentChar();
+    }
+
+    function prevChar() {
+      if (state.currentCharIdx > 0) state.currentCharIdx--;
+      else if (state.currentLessonIdx > 0) {
+        state.currentLessonIdx--;
+        state.currentCharIdx = GRADE1_LESSONS[state.currentLessonIdx].chars.length - 1;
+      }
+      hanziMode = 'learn'; saveState(); renderStage(); announceCurrentChar();
+    }
+
+    function nextChar() {
+      const ls = GRADE1_LESSONS[state.currentLessonIdx];
+      if (state.currentCharIdx + 1 < ls.chars.length) state.currentCharIdx++;
+      else if (state.currentLessonIdx + 1 < GRADE1_LESSONS.length) { state.currentLessonIdx++; state.currentCharIdx = 0; }
+      hanziMode = 'learn'; saveState(); renderStage(); announceCurrentChar();
+    }
+
+    // View: Grade 1 Chinese Literacy (Storybook Mi-Zi-Ge Card)
+    function renderHanzi() {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
+      const info = CHAR_HINTS[chObj.ch] || { e: '✨', w: `和小伙伴一起用“${chObj.ch}”组词`, s: `这是课本《${lesson.title}》里的生字“${chObj.ch}”，听听小伙伴讲它的趣味画面故事吧！` };
+      const isLearned = Boolean(state.learnedChars[chObj.ch]);
+      const lessonDoneCount = lesson.chars.filter(c => state.learnedChars[c.ch]).length;
+
+      let mainCard = '';
+      if (hanziMode === 'learn') {
+        mainCard = `
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center py-2">
+            <!-- Left: Big Mi-Zi-Ge + Illustration -->
+            <div class="md:col-span-6 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <div class="w-52 h-52 sm:w-56 sm:h-56 rounded-3xl mizi-grid border-4 border-rose-300 shadow-inner flex flex-col items-center justify-center relative shrink-0">
+                ${isLearned ? '<span class="absolute top-2.5 right-2.5 text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white">✓ 已会</span>' : ''}
+                <div class="text-xl font-extrabold text-rose-500 leading-none mb-1">${chObj.py}</div>
+                <div class="text-[116px] font-extrabold text-slate-900 leading-none select-none">${chObj.ch}</div>
               </div>
-            </button>
-            <div class="grid grid-cols-3 gap-3 sm:gap-5 max-w-xl mx-auto mt-6">
-              ${q.options.map(opt => `
-                <button onclick="checkEnglishListen('${opt.e}', '${q.answer}', '${opt.l}')"
-                  class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col items-center gap-2 hover:scale-105 active:scale-95 transition shadow-sm">
-                  <span class="text-5xl sm:text-6xl">${opt.e}</span>
-                  <span class="text-xs font-bold opacity-70">点我选择</span>
+              <div class="text-center sm:text-left space-y-2">
+                <div class="text-6xl">${info.e}</div>
+                <div class="text-xs font-extrabold text-amber-700 bg-amber-100/80 px-2.5 py-1 rounded-full inline-block">${info.w}</div>
+                <p class="text-xs sm:text-sm font-bold text-slate-600 leading-relaxed max-w-[200px]">${info.s}</p>
+              </div>
+            </div>
+
+            <!-- Right: 4 Tactile Storybook Action Buttons -->
+            <div class="md:col-span-6 space-y-3">
+              <div class="grid grid-cols-2 gap-3">
+                <button onclick="announceCurrentChar()" class="btn-3d py-4 px-3 rounded-3xl bg-gradient-to-b from-orange-100 to-orange-200 border-2 border-orange-300 text-orange-950 font-extrabold text-sm sm:text-base flex flex-col items-center gap-1">
+                  <span class="text-2xl">📖</span><span>听故事</span>
                 </button>
-              `).join('')}
+                <button onclick="hanziMode='write'; renderStage(); if(liveActive) sendScreenContextToLive('一一打开了「${chObj.ch}」字的米字格手指描红画板，请鼓励她一笔一画认真写！', true);"
+                  class="btn-3d py-4 px-3 rounded-3xl bg-gradient-to-b from-yellow-100 to-amber-200 border-2 border-amber-300 text-amber-950 font-extrabold text-sm sm:text-base flex flex-col items-center gap-1">
+                  <span class="text-2xl">✍️</span><span>指尖描红</span>
+                </button>
+                <button onclick="hanziMode='quiz'; prepareHanziQuiz(); renderStage(); if(liveActive) sendScreenContextToLive('一一进入了寻字游戏！请让她在屏幕上找出汉字「${chObj.ch}」（拼音${chObj.py}）！', true);"
+                  class="btn-3d py-4 px-3 rounded-3xl bg-gradient-to-b from-sky-100 to-sky-200 border-2 border-sky-300 text-sky-950 font-extrabold text-sm sm:text-base flex flex-col items-center gap-1">
+                  <span class="text-2xl">🔎</span><span>寻字游戏</span>
+                </button>
+                <button onclick="markCharLearned('${chObj.ch}')"
+                  class="btn-3d py-4 px-3 rounded-3xl bg-gradient-to-b from-emerald-200 to-emerald-300 border-2 border-emerald-400 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-col items-center gap-1">
+                  <span class="text-2xl">⭐</span><span>我学会啦！</span>
+                </button>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs font-extrabold text-amber-900">
+                <span>本课星星进度</span>
+                <span>${'⭐'.repeat(Math.min(5, lessonDoneCount))}${'☆'.repeat(Math.max(0, Math.min(5, lesson.chars.length) - lessonDoneCount))} ${lessonDoneCount}/${lesson.chars.length}</span>
+              </div>
             </div>
           </div>
         `;
-      } else if (engTab === 'phonics') {
-        const p = ENGLISH_PHONICS[engPhonicsIdx % ENGLISH_PHONICS.length];
-        const allDone = phonicsClicked.every(Boolean);
-        bodyHtml = `
+      } else if (hanziMode === 'write') {
+        mainCard = `
+          <div class="text-center py-2">
+            <p class="text-sm font-bold text-slate-600 mb-3">用小手指在米字格里照着 <strong>「${chObj.ch}（${chObj.py}）」</strong> 描一描吧！</p>
+            <div class="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl mizi-grid border-4 border-rose-300 shadow-inner overflow-hidden touch-none">
+              <div class="absolute inset-0 flex items-center justify-center text-[190px] font-extrabold text-rose-200/75 select-none pointer-events-none leading-none">${chObj.ch}</div>
+              <canvas id="write-canvas" width="288" height="288" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+            </div>
+            <div class="flex justify-center gap-2.5 mt-4">
+              <button onclick="clearWriteCanvas()" class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">🧹 擦掉重写</button>
+              <button onclick="rewardStars(1, '描红写了「${chObj.ch}」字'); if(liveActive) sendScreenContextToLive('一一刚刚用小手指认真描红写了汉字「${chObj.ch}」，请狠狠表扬她！', true); hanziMode='quiz'; prepareHanziQuiz(); renderStage();"
+                class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-sm">✅ 写好啦！去玩寻字游戏 →</button>
+            </div>
+          </div>
+        `;
+      } else {
+        mainCard = `
           <div class="text-center py-3">
-            <p class="text-sm font-bold mb-2" style="color: var(--text-sub);">按顺序点亮每个魔法字母，听听它们拼在一起会变出什么？</p>
-            <div class="text-6xl sm:text-7xl my-4 transition-all ${allDone ? 'scale-110' : 'opacity-35 blur-[2px]'}">${p.emoji}</div>
-            <div class="flex items-center justify-center gap-3 sm:gap-4 my-5">
-              ${p.letters.map((lt, idx) => `
-                <button onclick="clickPhonicsLetter(${idx}, '${lt}', '${p.word}')"
-                  class="w-20 h-24 sm:w-24 sm:h-28 rounded-3xl font-extrabold text-4xl sm:text-5xl shadow-md transition transform hover:scale-105 active:scale-95 border-4 ${
-                    phonicsClicked[idx] ? 'bg-amber-400 text-amber-950 border-amber-200' : 'bg-white text-indigo-600 border-indigo-200'
-                  }">${lt}</button>
+            <div class="inline-block px-4 py-1.5 rounded-full bg-sky-100 text-sky-900 font-extrabold text-sm mb-3">🔎 听音寻字小侦探</div>
+            <h3 class="text-lg sm:text-xl font-extrabold mb-4">一一，下面哪一个是 <span class="text-rose-600 underline">“${chObj.py}”</span> 呀？点出来！</h3>
+            <button onclick="if(liveActive){sendScreenContextToLive('请再读一遍汉字「${chObj.ch}」（拼音${chObj.py}），让一一从屏幕上找出来！', true);}else{fallbackSpeak('一一，请找出${chObj.ch}字！');}"
+              class="btn-3d mb-5 px-5 py-2 rounded-full bg-sky-100 text-sky-900 font-extrabold text-sm">🔊 再听一遍读音</button>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto">
+              ${quizOptions.map(opt => `
+                <button onclick="answerHanziQuiz('${opt.ch}','${chObj.ch}')"
+                  class="btn-3d py-6 rounded-3xl bg-white border-4 border-amber-200 hover:border-amber-400 text-6xl font-extrabold text-slate-800">${opt.ch}</button>
               `).join('')}
             </div>
-            ${allDone ? `
-              <div class="animate-pop mt-4 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 max-w-md mx-auto">
-                <div class="text-xl font-extrabold mb-1">🎉 拼出来啦：${p.word.toUpperCase()}！</div>
-                <p class="text-sm mb-3">${p.tip}</p>
-                <div class="flex justify-center gap-2">
-                  <button onclick="speak('${p.word}', 'en-US')" class="px-4 py-2 rounded-xl bg-sky-500 text-white font-bold text-sm">🔊 再听一遍</button>
-                  <button onclick="nextPhonics()" class="px-4 py-2 rounded-xl bg-emerald-500 text-white font-bold text-sm">下一组拼读 →</button>
-                </div>
-              </div>
-            ` : `<p class="text-xs" style="color: var(--text-sub);">把 3 个字母都点亮，魔法图案就会出现哦！也可以点右下角麦克风读给小伙伴听！</p>`}
-          </div>
-        `;
-      } else {
-        bodyHtml = `
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
-            ${ENGLISH_SPEAK.map((item, i) => `
-              <div class="glass-card rounded-3xl p-5 flex flex-col justify-between gap-3">
-                <div>
-                  <div class="text-xs font-bold px-2.5 py-1 rounded-full inline-block mb-2 bg-sky-100 text-sky-800">${item.scene}</div>
-                  <div class="text-xl font-extrabold text-indigo-600 mb-1">${item.en}</div>
-                  <div class="text-sm" style="color: var(--text-sub);">${item.zh}</div>
-                </div>
-                <div class="flex gap-2 pt-2">
-                  <button onclick="speak('${item.en}', 'en-US')" class="flex-1 py-2.5 rounded-2xl bg-sky-500 text-white font-bold text-sm hover:bg-sky-600 transition">🔊 听标准发音</button>
-                  <button onclick="completeEnglishSpeak(${i}, '${item.en}')" class="flex-1 py-2.5 rounded-2xl bg-amber-400 text-amber-950 font-bold text-sm hover:bg-amber-300 transition">🎤 我大声读啦！</button>
-                </div>
-              </div>
-            `).join('')}
           </div>
         `;
       }
+
       return `
-        ${backBar('英语奇遇岛 · English Island', '🇬🇧', '直接建立英语思维 + 自然拼读打底，随时开口和AI练对话！')}
-        <div class="glass-card rounded-3xl p-4 sm:p-6">
-          <div class="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-4 border-b" style="border-color: var(--border-soft);">
-            ${tabs.map(tb => `
-              <button onclick="engTab='${tb.id}'; phonicsClicked=[false,false,false]; render();"
-                class="shrink-0 px-4 py-2 rounded-2xl text-sm font-extrabold transition ${
-                  engTab === tb.id ? 'bg-indigo-600 text-white shadow' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }">${tb.label}</button>
-            `).join('')}
-          </div>
-          ${bodyHtml}
-        </div>
-      `;
-    }
-
-    function checkEnglishListen(picked, answer, word) {
-      if (picked === answer) {
-        speak(`Great job, Yi Yi! That is ${word}!`, 'en-US');
-        addStars(1, 'english', `英语听音寻宝认出了 ${word}`);
-        engListenIdx++;
-        setTimeout(() => render(), 900);
-      } else {
-        lastActionNote = `在英语听音寻宝里不小心点成了 ${word}，正在重新尝试`;
-        speak(`Nice try! That one is ${word}. Let's listen again!`, 'en-US');
-        showToast('💡', `那是 ${word} 哦！点大喇叭再听一次，或问问小伙伴～`);
-      }
-    }
-
-    function clickPhonicsLetter(idx, letter, fullWord) {
-      phonicsClicked[idx] = true;
-      speak(letter, 'en-US', 0.8);
-      render();
-      if (phonicsClicked.every(Boolean)) {
-        setTimeout(() => {
-          speak(`${fullWord}! Wonderful, Yi Yi!`, 'en-US');
-          addStars(2, 'english', `自然拼读成功拼出 ${fullWord}`);
-        }, 450);
-      }
-    }
-
-    function nextPhonics() { engPhonicsIdx++; phonicsClicked = [false, false, false]; render(); }
-    function completeEnglishSpeak(i, sentence) {
-      speak('Awesome! You sound so great!', 'en-US');
-      addStars(1, 'english', `大声开口说了英语：${sentence}`);
-    }
-
-    // Island 2: Math & Logic
-    function renderMath() {
-      const q = MATH_QS[mathIdx % MATH_QS.length];
-      return `
-        ${backBar('数感逻辑岛', '🔢', '不死背算式，卡壳时随时按右下角麦克风，小伙伴一步步引导你！')}
-        <div class="glass-card rounded-3xl p-5 sm:p-7 text-center">
-          <div class="flex justify-center mb-3">
-            <button onclick="speak('${q.prompt}', 'zh-CN')" class="px-4 py-2 rounded-full text-xs sm:text-sm font-bold bg-amber-100 text-amber-900 hover:bg-amber-200 transition">🔊 朗读题目</button>
-          </div>
-          <h3 class="text-lg sm:text-2xl font-extrabold max-w-xl mx-auto mb-5 leading-relaxed">${q.prompt}</h3>
-
-          ${q.type === 'pattern' ? `
-            <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 p-5 rounded-3xl bg-amber-50/90 border-2 border-amber-200 max-w-xl mx-auto mb-6">
-              ${q.sequence.map(item => `<div class="w-12 h-12 sm:w-16 sm:h-16 rounded-2xl bg-white shadow-sm flex items-center justify-center text-3xl sm:text-4xl border border-amber-200">${item}</div>`).join('')}
-            </div>
-          ` : `
-            <div class="flex flex-wrap items-center justify-center gap-3 sm:gap-5 p-5 rounded-3xl bg-amber-50/90 border-2 border-amber-200 max-w-xl mx-auto mb-6 text-3xl sm:text-4xl">
-              <div class="bg-white px-4 py-3 rounded-2xl shadow-sm tracking-widest">${q.visualA}</div>
-              <div class="font-extrabold text-amber-600 text-3xl">${q.op}</div>
-              <div class="bg-white px-4 py-3 rounded-2xl shadow-sm tracking-widest text-2xl sm:text-3xl">${q.visualB}</div>
-            </div>
-          `}
-
-          <div class="flex flex-wrap justify-center gap-4 mb-5">
-            ${q.options.map(opt => `
-              <button onclick="checkMath('${opt}', '${q.answer}')"
-                class="min-w-[88px] sm:min-w-[104px] py-4 px-6 rounded-3xl bg-white text-slate-800 border-4 border-amber-300 hover:border-amber-500 hover:scale-105 active:scale-95 transition font-extrabold text-2xl sm:text-3xl shadow-md">${opt}</button>
-            `).join('')}
-          </div>
-
-          ${mathHintVisible ? `
-            <div class="animate-pop max-w-lg mx-auto p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sky-900 text-sm font-bold">💡 小伙伴悄悄提示：${q.hint}</div>
-          ` : `
-            <button onclick="showMathHint()" class="text-xs font-bold underline opacity-75 hover:opacity-100" style="color: var(--text-sub);">有点卡壳？点我看提示，或直接开口问AI小伙伴</button>
-          `}
-        </div>
-      `;
-    }
-
-    function showMathHint() {
-      const q = MATH_QS[mathIdx % MATH_QS.length];
-      mathHintVisible = true;
-      lastActionNote = `做数学题「${q.prompt}」时看了一次提示`;
-      speak(q.hint, 'zh-CN');
-      render();
-    }
-
-    function checkMath(picked, answer) {
-      if (String(picked) === String(answer)) {
-        speak('答对啦！一一的小脑袋转得真快！', 'zh-CN');
-        addStars(2, 'math', '数感逻辑闯关成功');
-        mathIdx++;
-        mathHintVisible = false;
-        setTimeout(() => render(), 900);
-      } else {
-        const q = MATH_QS[mathIdx % MATH_QS.length];
-        mathHintVisible = true;
-        lastActionNote = `做数学题「${q.prompt}」时刚才选了 ${picked}（不对），需要温柔引导`;
-        speak('没关系哦，我们发现了新线索！' + q.hint, 'zh-CN');
-        showToast('💡', '没关系！看看提示，或者开口问小伙伴一起数一数～');
-        render();
-      }
-    }
-
-    // Island 3: Story & Feynman
-    function renderStory() {
-      const c = STORY_CHARS[storyIdx % STORY_CHARS.length];
-      return `
-        ${backBar('故事表达岛 · 费曼小老师', '📖', '听懂象形故事，点麦克风亲自讲给AI小伙伴听！')}
-        <div class="glass-card rounded-3xl p-5 sm:p-7">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-            <div class="text-center p-6 rounded-3xl bg-rose-50 border-2 border-rose-200 text-rose-950">
-              <div class="text-sm font-bold text-rose-600 mb-1">${c.pinyin}</div>
-              <div class="text-8xl font-extrabold mb-2">${c.char}</div>
-              <div class="text-4xl mb-4">${c.emoji}</div>
-              <div class="flex flex-wrap justify-center gap-2 mb-4">
-                ${c.words.map(w => `<button onclick="speak('${w}', 'zh-CN')" class="px-3 py-1.5 rounded-full bg-white text-rose-800 font-bold text-sm shadow-sm hover:scale-105 transition">🔊 ${w}</button>`).join('')}
-              </div>
-              <button onclick="speak('${c.char}，${c.story}', 'zh-CN')" class="px-5 py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-sm shadow hover:bg-rose-600 transition">🔊 听汉字魔法故事</button>
-            </div>
-            <div class="space-y-4">
-              <div class="p-4 rounded-2xl bg-white/80 border border-rose-200 text-slate-800">
-                <div class="text-xs font-extrabold text-rose-500 mb-1">✨ 汉字小秘密</div>
-                <p class="text-sm sm:text-base leading-relaxed font-medium">${c.story}</p>
-              </div>
-              <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-300 text-amber-950">
-                <div class="flex items-center gap-2 font-extrabold text-base mb-2"><span class="text-2xl">👩‍🏫</span> 一一当小老师（费曼挑战）</div>
-                <p class="text-sm mb-4 leading-relaxed">${c.feynman}</p>
-                <div class="flex flex-wrap gap-2">
-                  <button onclick="openAIChat()" class="flex-1 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow hover:bg-indigo-700 transition">🎤 开口讲给AI听</button>
-                  <button onclick="completeFeynman('${c.char}')" class="px-4 py-2.5 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-sm shadow hover:bg-amber-300 transition">🌟 我讲明白啦！</button>
-                </div>
-              </div>
-              <div class="flex justify-between pt-1">
-                <button onclick="storyIdx=(storyIdx-1+STORY_CHARS.length)%STORY_CHARS.length; render();" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">← 上一个字</button>
-                <button onclick="storyIdx=(storyIdx+1)%STORY_CHARS.length; render();" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">下一个字 →</button>
-              </div>
-            </div>
+        <!-- Lesson Selector & Mini Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-100">
+          <select onchange="state.currentLessonIdx=Number(this.value); state.currentCharIdx=0; hanziMode='learn'; saveState(); renderStage(); announceCurrentChar();"
+            class="px-3.5 py-2 rounded-2xl border-2 border-emerald-200 bg-white font-extrabold text-xs sm:text-sm text-slate-800 max-w-full">
+            ${GRADE1_LESSONS.map((ls, i) => `<option value="${i}" ${i === state.currentLessonIdx ? 'selected' : ''}>${ls.unit} · ${ls.title} (${ls.chars.length}字)</option>`).join('')}
+          </select>
+          <div class="flex gap-1.5">
+            <button onclick="hanziMode='learn'; renderStage();" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${hanziMode==='learn'?'bg-emerald-500 text-white':'bg-slate-100 text-slate-600'}">认字</button>
+            <button onclick="hanziMode='write'; renderStage();" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${hanziMode==='write'?'bg-amber-400 text-amber-950':'bg-slate-100 text-slate-600'}">描红</button>
+            <button onclick="hanziMode='quiz'; prepareHanziQuiz(); renderStage();" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${hanziMode==='quiz'?'bg-sky-500 text-white':'bg-slate-100 text-slate-600'}">寻字</button>
           </div>
         </div>
-      `;
-    }
 
-    function completeFeynman(ch) {
-      speak('哇！一一小老师讲得太清楚了！你完全学会了这个字！', 'zh-CN');
-      addStars(2, 'story', `当小老师讲明白了汉字“${ch}”`);
-      storyIdx++;
-      setTimeout(() => render(), 900);
-    }
-
-    // Island 4: Life Habits
-    function renderHabit() {
-      const doneCount = state.habits.filter(h => h.done).length;
-      return `
-        ${backBar('生活习惯岛 · 每日勇气任务', '🌟', '好习惯 + 线下小探索 + 顺带磨英文耳朵，为一年级做好准备！')}
-        <div class="glass-card rounded-3xl p-5 sm:p-6">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
-            <div>
-              <h3 class="text-lg font-extrabold">今日已完成：${doneCount} / ${state.habits.length} 项</h3>
-              <p class="text-xs" style="color: var(--text-sub);">在现实生活中做完后，回来点一下就能点亮星星哦！</p>
-            </div>
-            <button onclick="openParentGate()" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800">✏️ 妈妈自定义任务</button>
-          </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            ${state.habits.map(h => `
-              <div class="p-4 rounded-3xl border-2 transition flex items-center justify-between gap-3 ${
-                h.done ? 'bg-emerald-50 border-emerald-400 text-emerald-950' : 'bg-white/90 border-slate-200 text-slate-800'
-              }">
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl shrink-0">${h.icon}</div>
-                  <div class="min-w-0">
-                    <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${h.tag}</span>
-                    <div class="font-extrabold text-sm sm:text-base mt-0.5 ${h.done ? 'line-through opacity-75' : ''}">${h.title}</div>
-                    <button onclick="speak('${h.en}', 'en-US')" class="text-xs font-bold text-indigo-600 hover:underline flex items-center gap-1 mt-0.5">🔊 ${h.en}</button>
-                  </div>
-                </div>
-                <button onclick="toggleHabit('${h.id}')"
-                  class="shrink-0 w-12 h-12 rounded-2xl font-extrabold text-xl transition transform active:scale-90 ${
-                    h.done ? 'bg-emerald-500 text-white shadow' : 'bg-amber-100 text-amber-800 hover:bg-amber-200'
-                  }">${h.done ? '✓' : '⭐'}</button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function toggleHabit(id) {
-      const h = state.habits.find(item => item.id === id);
-      if (!h) return;
-      h.done = !h.done;
-      if (h.done) {
-        speak(`${h.en}`, 'en-US');
-        setTimeout(() => speak(`一一真棒！完成了${h.title}！`, 'zh-CN'), 1100);
-        addStars(1, 'habit', `完成生活习惯：${h.title}`);
-      } else { saveState(); }
-      render();
-    }
-
-    // Island 5: Emotion & Science
-    function renderEmotion() {
-      const em = EMOTION_SCENARIOS[emoIdx % EMOTION_SCENARIOS.length];
-      const sc = SCIENCE_WHYS[sciIdx % SCIENCE_WHYS.length];
-      return `
-        ${backBar('情绪与探索岛', '💛', '学会照顾自己的小情绪，也保持对世界的好奇心！')}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div class="glass-card rounded-3xl p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-3">
-              <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-purple-100 text-purple-800">🎭 情绪小剧场</span>
-              <button onclick="emoIdx=(emoIdx+1)%EMOTION_SCENARIOS.length; emoFeedback=null; render();" class="text-xs font-bold underline" style="color: var(--text-sub);">换一个情景 →</button>
-            </div>
-            <div class="text-4xl mb-2">${em.emoji}</div>
-            <h3 class="text-lg font-extrabold mb-2">${em.title}</h3>
-            <p class="text-sm leading-relaxed mb-4" style="color: var(--text-sub);">${em.desc}</p>
-            <button onclick="speak('${em.title}。${em.desc}', 'zh-CN')" class="mb-4 px-3.5 py-1.5 rounded-xl bg-purple-100 text-purple-800 text-xs font-bold">🔊 听情景故事</button>
-            <div class="space-y-2.5">
-              ${em.choices.map((ch, idx) => `
-                <button onclick="pickEmotion(${idx})" class="w-full text-left p-3.5 rounded-2xl bg-white/90 text-slate-800 border-2 border-purple-200 hover:border-purple-400 font-bold text-sm transition">${ch.text}</button>
-              `).join('')}
-            </div>
-            ${emoFeedback ? `
-              <div class="animate-pop mt-4 p-4 rounded-2xl text-sm font-bold ${emoFeedback.good ? 'bg-emerald-50 border border-emerald-300 text-emerald-900' : 'bg-amber-50 border border-amber-300 text-amber-900'}">
-                ${emoFeedback.good ? '🌟 ' : '💛 '}${emoFeedback.reply}
-              </div>
-            ` : ''}
-          </div>
-          <div class="glass-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-sky-100 text-sky-800">🔬 每日十万个为什么</span>
-                <button onclick="sciIdx=(sciIdx+1)%SCIENCE_WHYS.length; render();" class="text-xs font-bold underline" style="color: var(--text-sub);">下一个秘密 →</button>
-              </div>
-              <div class="text-5xl my-3">${sc.emoji}</div>
-              <h3 class="text-xl font-extrabold mb-3">${sc.q}</h3>
-              <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 text-sky-950 text-sm leading-relaxed font-medium mb-4">${sc.a}</div>
-            </div>
-            <div class="flex gap-2">
-              <button onclick="speak('${sc.q} ${sc.a}', 'zh-CN')" class="flex-1 py-3 rounded-2xl bg-sky-500 text-white font-extrabold text-sm hover:bg-sky-600 transition">🔊 听科学秘密</button>
-              <button onclick="addStars(1, 'emotion', '探索了科学秘密：${sc.q}')" class="flex-1 py-3 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-sm hover:bg-amber-300 transition">✨ 我听懂啦！</button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function pickEmotion(idx) {
-      const em = EMOTION_SCENARIOS[emoIdx % EMOTION_SCENARIOS.length];
-      const ch = em.choices[idx];
-      emoFeedback = ch;
-      speak(ch.reply, 'zh-CN');
-      if (ch.good) addStars(2, 'emotion', '情商小剧场选择了棒棒的做法');
-      render();
-    }
-
-    // ==========================================
-    // 9. Modals: Treasure House & Parent AI Config
-    // ==========================================
-    function openModal(html) {
-      const root = document.getElementById('modal-root');
-      document.getElementById('modal-box').innerHTML = html;
-      root.classList.remove('hidden');
-      root.classList.add('flex');
-    }
-
-    function closeModal() {
-      const root = document.getElementById('modal-root');
-      root.classList.add('hidden');
-      root.classList.remove('flex');
-    }
-
-    function openTreasureModal() {
-      openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold">🎁 一一的魔法藏宝屋</h3>
-          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
-        </div>
-        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between mb-5">
-          <span class="font-bold text-amber-900">当前拥有魔法星星</span>
-          <span class="text-2xl font-extrabold text-amber-600">⭐ ${state.stars}</span>
-        </div>
-        <h4 class="font-extrabold text-sm text-slate-600 mb-2">✨ 伙伴装扮徽章</h4>
-        <div class="grid grid-cols-3 gap-2.5 mb-6">
-          ${STICKERS.map(s => {
-            const unlocked = state.unlockedStickers.includes(s.id);
-            const active = state.activeSticker === s.id;
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-2">
+          ${lesson.chars.map((c, idx) => {
+            const active = idx === state.currentCharIdx, done = Boolean(state.learnedChars[c.ch]);
             return `
-              <button onclick="buyOrEquipSticker('${s.id}')"
-                class="p-3 rounded-2xl border-2 text-center transition ${
-                  active ? 'bg-amber-100 border-amber-500' : unlocked ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'
+              <button onclick="state.currentCharIdx=${idx}; hanziMode='learn'; saveState(); renderStage(); announceCurrentChar();"
+                class="shrink-0 w-12 h-14 rounded-2xl border-2 flex flex-col items-center justify-center transition ${
+                  active ? 'bg-emerald-500 text-white border-emerald-500 scale-105 shadow' : done ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-white text-slate-700 border-slate-200'
                 }">
-                <div class="text-3xl mb-1">${s.icon}</div>
-                <div class="text-xs font-extrabold">${s.name}</div>
-                <div class="text-[11px] font-bold mt-1 ${unlocked ? 'text-emerald-700' : 'text-amber-600'}">
-                  ${active ? '佩戴中 ✓' : unlocked ? '点击佩戴' : `⭐ ${s.cost} 解锁`}
-                </div>
-              </button>
-            `;
+                <span class="text-[10px] opacity-85 leading-none">${c.py}</span>
+                <span class="text-xl font-extrabold leading-tight">${c.ch}</span>
+              </button>`;
           }).join('')}
         </div>
-        <h4 class="font-extrabold text-sm text-slate-600 mb-2">🌈 现实成长奖励兑换</h4>
-        <div class="space-y-2">
-          ${state.rewards.map(r => `
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2"><span class="text-2xl">${r.icon}</span><span class="font-bold text-sm">${r.title}</span></div>
-              <button onclick="redeemReward('${r.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${state.stars >= r.cost ? 'bg-amber-400 text-amber-950' : 'bg-slate-200 text-slate-500'}">⭐ ${r.cost} 兑换</button>
+
+        ${mainCard}
+
+        <!-- Bottom Prev / Next / Listen Bar -->
+        <div class="flex justify-center gap-3 pt-4 mt-4 border-t border-amber-100">
+          <button onclick="prevChar()" class="btn-3d px-4 py-2.5 rounded-full bg-white border-2 border-slate-200 font-extrabold text-xs sm:text-sm text-slate-700">‹ 上一字</button>
+          <button onclick="announceCurrentChar()" class="btn-3d px-5 py-2.5 rounded-full bg-emerald-100 border-2 border-emerald-300 font-extrabold text-xs sm:text-sm text-emerald-900">🔊 听发音</button>
+          <button onclick="nextChar()" class="btn-3d px-4 py-2.5 rounded-full bg-white border-2 border-slate-200 font-extrabold text-xs sm:text-sm text-slate-700">下一字 ›</button>
+        </div>
+      `;
+    }
+
+    function announceCurrentChar() {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
+      const info = CHAR_HINTS[chObj.ch];
+      if (liveActive) {
+        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」（拼音 ${chObj.py}）。请用 2 句超级生动的话讲讲这个字的画面或组一个词，并带一一读一遍！`, true);
+      } else {
+        fallbackSpeak(`${chObj.ch}。${info ? info.s + ' 可以组词：' + info.w : '跟我一起读，' + chObj.ch}`);
+      }
+    }
+
+    function markCharLearned(ch) {
+      state.learnedChars[ch] = { count: (state.learnedChars[ch]?.count || 0) + 1, last: Date.now() };
+      rewardStars(1, `学会了「${ch}」字`);
+      nextChar();
+    }
+
+    function prepareHanziQuiz() {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const target = lesson.chars[state.currentCharIdx] || lesson.chars[0];
+      const pool = ALL_CHARS.filter(c => c.ch !== target.ch).sort(() => Math.random() - 0.5).slice(0, 3);
+      quizOptions = [target, ...pool].sort(() => Math.random() - 0.5);
+    }
+
+    function answerHanziQuiz(picked, target) {
+      if (picked === target) {
+        state.learnedChars[target] = { count: (state.learnedChars[target]?.count || 0) + 1, last: Date.now() };
+        rewardStars(2, `准确找到了「${target}」字`);
+        if (liveActive) sendScreenContextToLive(`一一在寻字游戏里一秒找对了汉字「${target}」！请热烈夸奖她，并顺便问她能不能用「${target}」组个词！`, true);
+        else fallbackSpeak(`太棒啦一一！这就是${target}字！`);
+        setTimeout(() => nextChar(), 1200);
+      } else {
+        showToast('💡', `那是「${picked}」字哦，再仔细找找！`);
+        if (liveActive) sendScreenContextToLive(`一一找「${target}」字时点成了「${picked}」字，请温柔鼓励她，给个字形线索让她再找一次！`, true);
+        else fallbackSpeak(`那是${picked}字哦，再找找${target}字在哪里？`);
+      }
+    }
+
+    function initWriteCanvas() {
+      const cv = document.getElementById('write-canvas'); if (!cv) return;
+      const ctx = cv.getContext('2d'); ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#e11d48';
+      let drawing = false;
+      const pos = (e) => { const r = cv.getBoundingClientRect(); const t = e.touches ? e.touches[0] : e; return { x: (t.clientX - r.left) * (cv.width / r.width), y: (t.clientY - r.top) * (cv.height / r.height) }; };
+      const start = (e) => { e.preventDefault(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const end = () => { drawing = false; };
+      cv.addEventListener('mousedown', start); cv.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+      cv.addEventListener('touchstart', start, { passive: false }); cv.addEventListener('touchmove', move, { passive: false }); cv.addEventListener('touchend', end);
+    }
+    function clearWriteCanvas() { const cv = document.getElementById('write-canvas'); if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); }
+
+    // View: Pinyin & Poems
+    function renderChineseMore() {
+      return `
+        <div class="flex gap-2 mb-4">
+          <button onclick="chineseMoreTab='pinyin'; renderStage();" class="btn-3d px-4 py-2 rounded-full font-extrabold text-sm ${chineseMoreTab==='pinyin'?'bg-purple-600 text-white':'bg-slate-100 text-slate-600'}">🔤 汉语拼音全表</button>
+          <button onclick="chineseMoreTab='poems'; renderStage();" class="btn-3d px-4 py-2 rounded-full font-extrabold text-sm ${chineseMoreTab==='poems'?'bg-purple-600 text-white':'bg-slate-100 text-slate-600'}">📜 课本必背古诗与课文</button>
+        </div>
+        ${chineseMoreTab === 'pinyin' ? `
+          <div class="space-y-4">
+            ${PINYIN_GROUPS.map(g => `
+              <div class="p-4 rounded-2xl border ${g.color}">
+                <div class="font-extrabold text-sm mb-2.5">${g.title}（点一下听发音）</div>
+                <div class="flex flex-wrap gap-2">
+                  ${g.items.map(it => `<button onclick="playPinyin('${it}')" class="btn-3d min-w-[46px] px-3 py-2 rounded-xl bg-white font-extrabold text-lg">${it}</button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="text-center py-2">
+            <div class="flex justify-center gap-1.5 flex-wrap mb-4">
+              ${GRADE1_POEMS.map((p, i) => `<button onclick="poemIdx=${i}; renderStage(); if(liveActive) readPoem();" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${i===poemIdx?'bg-purple-600 text-white':'bg-slate-100 text-slate-600'}">${p.emoji} ${p.title}</button>`).join('')}
+            </div>
+            <div class="max-w-lg mx-auto p-6 rounded-3xl bg-purple-50 border-2 border-purple-200">
+              <div class="text-5xl mb-2">${GRADE1_POEMS[poemIdx].emoji}</div>
+              <h3 class="text-2xl font-extrabold text-purple-950">${GRADE1_POEMS[poemIdx].title}</h3>
+              <div class="text-xs font-bold text-purple-600 mb-4">${GRADE1_POEMS[poemIdx].author}</div>
+              <div class="space-y-2 text-lg sm:text-xl font-extrabold text-slate-800 leading-relaxed mb-5">${GRADE1_POEMS[poemIdx].lines.map(l => `<div>${l}</div>`).join('')}</div>
+              <div class="flex justify-center gap-2.5">
+                <button onclick="readPoem()" class="btn-3d px-5 py-2.5 rounded-full bg-purple-600 text-white font-extrabold text-sm">🔊 听小伙伴领读讲解</button>
+                <button onclick="rewardStars(2, '跟读了《${GRADE1_POEMS[poemIdx].title}》')" class="btn-3d px-5 py-2.5 rounded-full bg-amber-400 text-amber-950 font-extrabold text-sm">⭐ 我会背啦！</button>
+              </div>
+            </div>
+          </div>
+        `}
+      `;
+    }
+    function playPinyin(py) {
+      if (liveActive) sendScreenContextToLive(`一一刚刚点了拼音「${py}」，请你清晰标准地教她读这个拼音，并举一个带这个音的可爱词语！`, true);
+      else fallbackSpeak(py, 'zh-CN');
+    }
+    function readPoem() {
+      const p = GRADE1_POEMS[poemIdx];
+      if (liveActive) sendScreenContextToLive(`一一正在看一年级必背《${p.title}》：${p.lines.join('')}。请声情并茂带她读一遍，并用一句好玩的话讲讲画面！`, true);
+      else fallbackSpeak(`${p.title}。${p.lines.join('')}`, 'zh-CN');
+    }
+
+    // View: Sync Math
+    function renderMath() {
+      const m = MATH_UNITS[mathIdx % MATH_UNITS.length];
+      return `
+        <div class="text-center py-2">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">${m.unit}</span>
+            <button onclick="mathIdx=(mathIdx+1)%MATH_UNITS.length; renderStage(); if(liveActive) sendScreenContextToLive('一一换到了新数学题：${MATH_UNITS[(mathIdx+1)%MATH_UNITS.length].q}', true);" class="text-xs font-bold text-slate-500 underline">换一题 →</button>
+          </div>
+          <h3 class="text-lg sm:text-2xl font-extrabold max-w-xl mx-auto mb-5 leading-relaxed">${m.q}</h3>
+          <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-3xl sm:text-4xl max-w-xl mx-auto mb-6 tracking-wider font-extrabold">${m.vis}</div>
+          <div class="flex flex-wrap justify-center gap-3.5 mb-5">
+            ${m.opts.map(opt => `<button onclick="checkMath('${opt}','${m.answer}')" class="btn-3d min-w-[96px] py-4 px-6 rounded-3xl bg-white border-4 border-amber-300 hover:border-amber-500 font-extrabold text-xl sm:text-2xl">${opt}</button>`).join('')}
+          </div>
+          <button onclick="if(liveActive){sendScreenContextToLive('一一正在做数学题：「${m.q}」，请不要直接说答案，用生活化的方法一步步启发她！', true);}else{fallbackSpeak('${m.q} ${m.hint}');}"
+            class="btn-3d px-5 py-2.5 rounded-full bg-sky-100 text-sky-900 font-extrabold text-sm">🔊 听小伙伴讲思路</button>
+        </div>
+      `;
+    }
+    function checkMath(picked, ans) {
+      const m = MATH_UNITS[mathIdx % MATH_UNITS.length];
+      if (String(picked) === String(ans)) {
+        rewardStars(2, '数学同步闯关成功');
+        if (liveActive) sendScreenContextToLive(`一一答对了数学题「${m.q}」（答案 ${ans}）！请大大表扬她的思考方法！`, true);
+        else fallbackSpeak('答对啦！一一真厉害！');
+        setTimeout(() => { mathIdx++; renderStage(); }, 1100);
+      } else {
+        showToast('💡', '没关系！听小伙伴给你一个小提示～');
+        if (liveActive) sendScreenContextToLive(`一一做数学题「${m.q}」时点成了「${picked}」（不对，别直接说答案 ${ans}），请用「${m.hint}」的思路温柔引导她再算一次！`, true);
+        else fallbackSpeak('没关系哦！' + m.hint);
+      }
+    }
+
+    // View: English Enlightenment
+    function renderEnglish() {
+      let body = '';
+      if (enTab === 'phonics') {
+        const p = EN_PHONICS[enPhonicsIdx % EN_PHONICS.length], done = phonicsLit.every(Boolean);
+        body = `
+          <div class="text-center py-2">
+            <p class="text-sm font-bold text-slate-500 mb-2">按顺序点亮字母，听听自然拼读 Phonics 的魔法！</p>
+            <div class="text-7xl my-3 transition-all ${done ? 'scale-110' : 'opacity-30 blur-[2px]'}">${p.emoji}</div>
+            <div class="flex justify-center gap-3 my-4">
+              ${p.letters.map((lt, i) => `<button onclick="tapPhonics(${i},'${lt}','${p.word}')" class="btn-3d w-20 h-24 rounded-3xl font-extrabold text-5xl border-4 ${phonicsLit[i]?'bg-amber-400 text-amber-950 border-amber-200':'bg-white text-indigo-600 border-indigo-200'}">${lt}</button>`).join('')}
+            </div>
+            ${done ? `<div class="anim-pop p-4 rounded-2xl bg-emerald-50 border border-emerald-200 max-w-sm mx-auto"><div class="text-2xl font-extrabold text-emerald-900 mb-1">🎉 ${p.word.toUpperCase()} · ${p.zh}</div><button onclick="enPhonicsIdx++; phonicsLit=[false,false,false]; renderStage();" class="btn-3d mt-2 px-5 py-2 rounded-full bg-emerald-500 text-white font-extrabold text-sm">下一个拼读词 →</button></div>` : ''}
+          </div>
+        `;
+      } else if (enTab === 'listen') {
+        const q = EN_LISTEN[enListenIdx % EN_LISTEN.length];
+        body = `
+          <div class="text-center py-2">
+            <button onclick="if(liveActive){sendScreenContextToLive('请用标准好听的美式英语读出单词 ${q.word} 和例句 ${q.sentence}，让一一在屏幕上找出对应图片！', true);}else{fallbackSpeak('${q.word}. ${q.sentence}', 'en-US');}"
+              class="btn-3d px-7 py-4 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold text-lg mb-6">🔊 听英文找宝贝：${q.word}</button>
+            <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
+              ${q.opts.map(o => `<button onclick="checkEnListen('${o.e}','${q.ans}','${o.w}')" class="btn-3d p-6 rounded-3xl bg-white border-4 border-sky-200 text-6xl">${o.e}</button>`).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        body = `
+          <div class="space-y-3 py-1">
+            <p class="text-xs sm:text-sm font-bold text-slate-600">接通上方实时语音电话后，点任意一个情景卡片，小伙伴就会立刻变身<strong>温柔美式外教</strong>陪一一开口说英语！</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              ${EN_TALK_TOPICS.map(t => `<button onclick="startEnTalk('${t.prompt.replace(/'/g,"\\'")}')" class="btn-3d p-4 rounded-2xl bg-sky-50 border-2 border-sky-200 text-left"><div class="font-extrabold text-base text-sky-950 mb-1">${t.title}</div><div class="text-xs text-sky-700 font-bold">点我立刻开聊 →</div></button>`).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return `
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 border-b border-rose-100">
+          <button onclick="enTab='phonics'; phonicsLit=[false,false,false]; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='phonics'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🪄 自然拼读 Phonics</button>
+          <button onclick="enTab='listen'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='listen'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🎧 听音辨图</button>
+          <button onclick="enTab='talk'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='talk'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🗣️ 实时外教开口角</button>
+        </div>
+        ${body}
+      `;
+    }
+    function tapPhonics(idx, lt, word) {
+      phonicsLit[idx] = true; fallbackSpeak(lt, 'en-US'); renderStage();
+      if (phonicsLit.every(Boolean)) {
+        rewardStars(2, `自然拼读拼出了 ${word}`);
+        if (liveActive) sendScreenContextToLive(`一一用自然拼读成功拼出了英文单词 ${word}！请用英文热烈夸奖她，并带她连读一遍 ${word}！`, true);
+        else setTimeout(() => fallbackSpeak(`${word}! Great job Yi Yi!`, 'en-US'), 350);
+      }
+    }
+    function checkEnListen(picked, ans, w) {
+      if (picked === ans) {
+        rewardStars(1, `听懂了英文 ${w}`);
+        if (liveActive) sendScreenContextToLive(`一一听音选对了英文单词 ${w}！请用英文夸她并鼓励她跟读一遍！`, true);
+        else fallbackSpeak(`Awesome Yi Yi! ${w}!`, 'en-US');
+        setTimeout(() => { enListenIdx++; renderStage(); }, 1000);
+      } else {
+        showToast('💡', `那是 ${w} 哦，再听一遍试试～`);
+        if (liveActive) sendScreenContextToLive(`一一在英语听音辨图时点成了 ${w}，请用温柔中英文提示她再找一次。`, true);
+        else fallbackSpeak(`That is ${w}. Try again!`, 'en-US');
+      }
+    }
+    function startEnTalk(promptText) {
+      if (!liveActive) { showToast('📞', '先点上面的绿色「连线小老师」按钮，外教就会开口啦！'); toggleGeminiLiveCall(); return; }
+      sendScreenContextToLive(promptText, true); showToast('🗣️', '外教模式已开启，直接开口说英语吧！');
+    }
+
+    // =========================================================================
+    // 7. Modals: 280-Char Heatmap, Voice Config, Parent AI Settings
+    // =========================================================================
+    function openModal(html) { document.getElementById('modal-box').innerHTML = html; const r = document.getElementById('modal-root'); r.classList.remove('hidden'); r.classList.add('flex'); }
+    function closeModal() { const r = document.getElementById('modal-root'); r.classList.add('hidden'); r.classList.remove('flex'); }
+
+    function openProgressModal() {
+      const learned = Object.keys(state.learnedChars).length;
+      openModal(`
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-extrabold">📊 一年级上册 280 字识字全景图</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-4">绿色 = 一一已掌握（<strong>${learned} / ${ALL_CHARS.length} 字</strong>）。点任意一个字可直接跳去学习！</p>
+        <div class="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
+          ${GRADE1_LESSONS.map(ls => `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-extrabold text-slate-600 mb-2">${ls.unit} · ${ls.title}</div>
+              <div class="flex flex-wrap gap-1.5">
+                ${ls.chars.map(c => {
+                  const ok = Boolean(state.learnedChars[c.ch]);
+                  return `<button onclick="closeModal(); jumpToChar('${ls.id}','${c.ch}')" class="w-9 h-9 rounded-xl font-extrabold text-base transition ${ok ? 'bg-emerald-500 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:border-emerald-400'}">${c.ch}</button>`;
+                }).join('')}
+              </div>
             </div>
           `).join('')}
         </div>
       `);
     }
 
-    function buyOrEquipSticker(id) {
-      const s = STICKERS.find(x => x.id === id);
-      if (!s) return;
-      if (state.unlockedStickers.includes(id)) {
-        state.activeSticker = id; saveState(); showToast(s.icon, `已经戴上「${s.name}」啦！`); openTreasureModal();
-      } else if (state.stars >= s.cost) {
-        state.stars -= s.cost; state.unlockedStickers.push(id); state.activeSticker = id; saveState();
-        launchConfetti(); speak(`恭喜一一解锁了${s.name}！`, 'zh-CN'); openTreasureModal();
-      } else {
-        showToast('⭐', `还差 ${s.cost - state.stars} 颗星星就能解锁啦！`);
-      }
-    }
-
-    function redeemReward(id) {
-      const r = state.rewards.find(x => x.id === id);
-      if (!r) return;
-      if (state.stars < r.cost) { showToast('⭐', `还差 ${r.cost - state.stars} 颗星星哦，加油一一！`); return; }
-      state.stars -= r.cost;
-      state.history.unshift({ time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }), text: `兑换了现实奖励：${r.title}`, stars: -r.cost });
-      saveState(); launchConfetti(); speak(`太棒啦！一一用自己的努力兑换了${r.title}！`, 'zh-CN'); openTreasureModal();
+    function openVoiceConfig() {
+      openModal(`
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-extrabold">🎙️ 选择 Gemini Live 真人声线</h3>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">选好后，下次拨通实时语音电话就会使用这个声音说话哦！</p>
+        <div class="space-y-2">
+          ${GEMINI_VOICES.map(v => `
+            <button onclick="state.voiceName='${v.id}'; saveState(); showToast('🎙️','已选声线：${v.id}'); openVoiceConfig();"
+              class="w-full p-3.5 rounded-2xl border-2 text-left font-extrabold text-sm transition ${state.voiceName===v.id?'bg-purple-50 border-purple-500 text-purple-950':'bg-slate-50 border-slate-200 text-slate-700'}">
+              ${v.label} ${state.voiceName===v.id ? ' ✓ 当前选用' : ''}
+            </button>
+          `).join('')}
+        </div>
+      `);
     }
 
     function openParentGate() {
-      const a = 6 + Math.floor(Math.random() * 5);
-      const b = 5 + Math.floor(Math.random() * 6);
+      const a = 6 + Math.floor(Math.random() * 5), b = 5 + Math.floor(Math.random() * 6);
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-extrabold">👩‍👧 家长后台与 AI 大脑设置</h3>
+          <h3 class="text-lg font-extrabold">⚙️ 家长与 Gemini Live 设置</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
         <p class="text-sm text-slate-600 mb-4">防误触验证：请妈妈算一下 <strong>${a} + ${b} = ?</strong></p>
         <div class="flex gap-2">
-          <input id="gate-ans" type="number" placeholder="输入答案" onkeydown="if(event.key==='Enter')document.getElementById('gate-go').click()"
-            class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold text-base focus:outline-none focus:border-indigo-400" />
-          <button id="gate-go" onclick="if(Number(document.getElementById('gate-ans').value)===${a+b}){openParentDashboard()}else{showToast('🤔','算错啦，再试一次')}"
-            class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm">进入</button>
+          <input id="g-ans" type="number" placeholder="答案" onkeydown="if(event.key==='Enter')document.getElementById('g-btn').click()" class="flex-1 px-4 py-2.5 rounded-xl border-2 border-slate-200 font-bold" />
+          <button id="g-btn" onclick="if(Number(document.getElementById('g-ans').value)===${a+b}){openParentDashboard()}else{showToast('🤔','算错啦')}" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold">进入</button>
         </div>
       `);
     }
 
     function openParentDashboard() {
-      const cfg = state.aiConfig || { provider: 'gemini', apiKey: '', model: AI_PROVIDERS.gemini.defaultModel, baseUrl: AI_PROVIDERS.gemini.baseUrl };
-      const pInfo = AI_PROVIDERS[cfg.provider] || AI_PROVIDERS.gemini;
-      const domains = [
-        { k: 'english', name: '英语奇遇（听力+拼读+口语）', color: 'bg-sky-500' },
-        { k: 'math', name: '数感与逻辑思维', color: 'bg-amber-500' },
-        { k: 'story', name: '识字与费曼表达', color: 'bg-rose-500' },
-        { k: 'habit', name: '生活习惯与自理', color: 'bg-emerald-500' },
-        { k: 'emotion', name: '情商与科学探索', color: 'bg-purple-500' }
-      ];
-
       openModal(`
         <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold">👩‍👧 家长后台 & AI 大脑配置</h3>
+          <h3 class="text-xl font-extrabold">⚙️ 家长后台 · Gemini Live 实时语音配置</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
-
-        <!-- AI Brain Configuration Section -->
-        <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 mb-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h4 class="font-extrabold text-sm text-indigo-950">🧠 给小伙伴接入真实 AI 大脑</h4>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${cfg.apiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              ${cfg.apiKey ? '已配置密钥' : '未配置'}
-            </span>
-          </div>
-
+        <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 space-y-3 mb-5">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">选择 AI 服务商（下拉一键切换）</label>
-            <select id="ai-provider-sel" onchange="onProviderChange(this.value)"
-              class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm font-bold">
-              ${Object.values(AI_PROVIDERS).map(p => `<option value="${p.id}" ${cfg.provider === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+            <label class="block text-xs font-bold text-indigo-950 mb-1">Gemini API Key（仅保存在本机，去 aistudio.google.com 免费获取）</label>
+            <input id="p-key" type="password" value="${state.apiKey}" placeholder="粘贴您的 Gemini API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-indigo-950 mb-1">实时语音 Live 模型</label>
+            <select id="p-model" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-bold">
+              ${GEMINI_LIVE_MODELS.map(m => `<option value="${m.id}" ${state.liveModel===m.id?'selected':''}>${m.label}</option>`).join('')}
             </select>
-            <p id="ai-provider-tip" class="text-[11px] text-indigo-800 mt-1">${pInfo.tip}</p>
           </div>
-
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">API Key（仅保存在您手机本地，绝不上传）</label>
-            <input id="ai-key-inp" type="password" value="${escapeHtml(cfg.apiKey || '')}" placeholder="粘贴您的 API Key..."
-              class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-sm" />
+            <label class="block text-xs font-bold text-indigo-950 mb-1">卡通伙伴声线</label>
+            <select id="p-voice" class="w-full px-3 py-2.5 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-bold">
+              ${GEMINI_VOICES.map(v => `<option value="${v.id}" ${state.voiceName===v.id?'selected':''}>${v.label}</option>`).join('')}
+            </select>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">模型名称</label>
-              <input id="ai-model-inp" type="text" value="${escapeHtml(cfg.model || pInfo.defaultModel)}"
-                class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">接口地址 Base URL</label>
-              <input id="ai-url-inp" type="text" value="${escapeHtml(cfg.baseUrl || pInfo.baseUrl)}"
-                class="w-full px-3 py-2 rounded-xl border border-indigo-200 bg-white text-xs font-mono" />
-            </div>
-          </div>
-
-          <div class="flex gap-2 pt-1">
-            <button onclick="saveAIConfig()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white font-extrabold text-sm hover:bg-indigo-700 transition">💾 保存设置</button>
-            <button onclick="testAIConnection()" id="test-ai-btn" class="px-4 py-2.5 rounded-xl bg-white border border-indigo-300 text-indigo-800 font-extrabold text-sm hover:bg-indigo-100 transition">⚡ 测试连接</button>
-          </div>
-          <div id="ai-test-result" class="text-xs font-bold hidden"></div>
+          <button onclick="state.apiKey=document.getElementById('p-key').value.trim(); state.liveModel=document.getElementById('p-model').value; state.voiceName=document.getElementById('p-voice').value; saveState(); closeModal(); showToast('✅','保存成功！点绿色连线按钮即可开始实时语音通话！');"
+            class="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow">💾 保存并立即使用</button>
         </div>
-
-        <!-- Progress Radar -->
-        <div class="space-y-2.5 mb-5">
-          <h4 class="font-extrabold text-sm text-slate-600">📊 五维掌握进度</h4>
-          ${domains.map(d => `
-            <div>
-              <div class="flex justify-between text-xs font-bold mb-1"><span>${d.name}</span><span>${state.progress[d.k]}%</span></div>
-              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full ${d.color} rounded-full" style="width:${Math.max(5, state.progress[d.k])}%"></div></div>
-            </div>
-          `).join('')}
-        </div>
-
-        <!-- Add Custom Habit -->
-        <div class="mb-5">
-          <h4 class="font-extrabold text-sm text-slate-600 mb-2">➕ 添加今日自定义生活任务</h4>
-          <div class="space-y-2">
-            <input id="new-habit-zh" type="text" placeholder="任务名称，如：自己叠好小被子" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-            <input id="new-habit-en" type="text" placeholder="配套英文短语（选填），如：Make my bed!" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm" />
-            <button onclick="addCustomHabit()" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-extrabold text-sm">添加到生活习惯岛</button>
-          </div>
-        </div>
-
-        <div class="flex gap-2 pt-3 border-t border-slate-200">
-          <button onclick="resetTodayHabits()" class="flex-1 py-2 rounded-xl bg-amber-100 text-amber-900 font-bold text-xs">🔄 重置今日习惯打卡</button>
-          <button onclick="if(confirm('确定清空星星和进度？（会保留AI密钥）')){const k=state.aiConfig; localStorage.removeItem('${STORAGE_KEY}'); state=loadState(); state.aiConfig=k; saveState(); location.reload();}" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
+        <div class="flex gap-2">
+          <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs">📊 查看 280 字掌握热力图</button>
+          <button onclick="if(confirm('确定清空识字记录？（保留API密钥）')){state.learnedChars={}; state.stars=5; saveState(); closeModal(); renderStage();}" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
         </div>
       `);
     }
 
-    function onProviderChange(pid) {
-      const p = AI_PROVIDERS[pid] || AI_PROVIDERS.gemini;
-      document.getElementById('ai-model-inp').value = p.defaultModel;
-      document.getElementById('ai-url-inp').value = p.baseUrl;
-      document.getElementById('ai-provider-tip').textContent = p.tip;
-    }
+    document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
 
-    function saveAIConfig() {
-      state.aiConfig = {
-        provider: document.getElementById('ai-provider-sel').value,
-        apiKey: document.getElementById('ai-key-inp').value.trim(),
-        model: document.getElementById('ai-model-inp').value.trim(),
-        baseUrl: document.getElementById('ai-url-inp').value.trim()
-      };
-      saveState();
-      showToast('✅', 'AI 大脑设置已保存！现在可以找小伙伴语音聊天啦！');
-      render();
-    }
-
-    async function testAIConnection() {
-      saveAIConfig();
-      const resBox = document.getElementById('ai-test-result');
-      const btn = document.getElementById('test-ai-btn');
-      if (!state.aiConfig.apiKey) {
-        resBox.className = 'text-xs font-bold text-rose-600';
-        resBox.textContent = '请先粘贴 API Key 再测试哦！';
-        return;
-      }
-      btn.textContent = '测试中...';
-      resBox.className = 'text-xs font-bold text-indigo-700';
-      resBox.textContent = '正在向 AI 打招呼...';
-      try {
-        const reply = await callRealAI('你好，请用一句话跟一一打个招呼！', '你是可爱的小鹿陪教，用一句温暖的话和6岁女孩一一打招呼。', state.aiConfig);
-        resBox.className = 'text-xs font-bold text-emerald-700 bg-emerald-50 p-2 rounded-xl';
-        resBox.textContent = `🎉 连接成功！小伙伴回复：「${reply}」`;
-        speak(reply, 'zh-CN');
-      } catch (e) {
-        resBox.className = 'text-xs font-bold text-rose-600 bg-rose-50 p-2 rounded-xl';
-        resBox.textContent = `❌ 连接失败：${e.message}（若在聊天预览窗测试，请下载后用手机/电脑浏览器直接打开）`;
-      } finally {
-        btn.textContent = '⚡ 测试连接';
-      }
-    }
-
-    function addCustomHabit() {
-      const zh = document.getElementById('new-habit-zh').value.trim();
-      const en = document.getElementById('new-habit-en').value.trim() || 'Great job, Yi Yi!';
-      if (!zh) return;
-      state.habits.unshift({ id: 'h_' + Date.now(), icon: '🌈', title: zh, en, tag: '妈妈定制', done: false });
-      saveState(); showToast('✅', '已添加新习惯任务！'); openParentDashboard();
-      if (currentView === 'habit') render();
-    }
-
-    function resetTodayHabits() {
-      state.habits.forEach(h => h.done = false);
-      saveState(); showToast('🔄', '今日生活习惯已重置！'); openParentDashboard(); render();
-    }
-
-    document.getElementById('modal-root').addEventListener('click', (e) => {
-      if (e.target.id === 'modal-root') closeModal();
-    });
-
-    render();
+    renderStage();
+    updateChrome();
   </script>
 </body>
 </html>
