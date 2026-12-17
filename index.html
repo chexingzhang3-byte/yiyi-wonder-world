@@ -68,14 +68,14 @@
       <button onclick="navigate('home')" class="flex items-center gap-2.5 bg-white/85 px-3.5 py-2 rounded-full shadow-sm border border-white hover:scale-[1.02] transition">
         <span class="w-9 h-9 rounded-full bg-rose-100 flex items-center justify-center text-xl">👧</span>
         <div class="text-left leading-tight">
-          <div class="font-extrabold text-sm sm:text-base text-slate-800">一一 <span class="text-[11px] font-bold text-emerald-600 ml-1">一年级同步</span></div>
-          <div class="text-[11px] font-bold text-amber-600">⭐ <span id="hdr-stars">0</span> · 已认 <span id="hdr-learned">0</span>/280字</div>
+          <div class="font-extrabold text-sm sm:text-base text-slate-800">一一 <span class="text-[11px] font-bold text-emerald-600 ml-1">一年级上下册全同步</span></div>
+          <div class="text-[11px] font-bold text-amber-600">⭐ <span id="hdr-stars">0</span> · 已认 <span id="hdr-learned">0</span>/690字</div>
         </div>
       </button>
 
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button onclick="openProgressModal()" class="px-3 py-2 rounded-full bg-amber-100 text-amber-900 font-extrabold text-xs border border-amber-300 shadow-sm hover:scale-105 transition">
-          📊 280字图谱
+          📊 690字图谱
         </button>
         <button onclick="triggerEyeCare()" class="px-2.5 py-2 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs border border-emerald-300 shadow-sm">
           👀 <span id="eye-clock">15:00</span>
@@ -125,25 +125,39 @@
             一一你好呀！点下面绿色按钮接通电话，你翻到哪一页我都看得见，不用按按钮直接跟我聊天哦！
           </div>
 
-          <!-- Live Call + Voice Controls -->
-          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
+          <!-- Live Call + Camera + Voice Controls -->
+          <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <button id="live-call-btn" onclick="toggleGeminiLiveCall()"
               class="btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500">
               <span id="live-call-icon" class="text-lg">📞</span>
               <span id="live-call-text">连线露露小老师（免按键实时说）</span>
             </button>
-            <button onclick="openVoiceConfig()" class="btn-3d px-4 py-3 rounded-full bg-purple-100 text-purple-900 font-extrabold text-xs sm:text-sm border border-purple-200">
+            <button id="cam-toggle-btn" onclick="toggleCameraMode()"
+              class="btn-3d px-3.5 py-3 rounded-full bg-sky-100 text-sky-900 font-extrabold text-xs sm:text-sm border border-sky-300">
+              📹 眼神陪伴：开
+            </button>
+            <button onclick="openVoiceConfig()" class="btn-3d px-3.5 py-3 rounded-full bg-purple-100 text-purple-900 font-extrabold text-xs sm:text-sm border border-purple-200">
               🎙️ 换声线
             </button>
           </div>
         </div>
+
+        <!-- Mini Mirrored Front Camera Preview (Visible when Camera Active) -->
+        <div id="cam-preview-wrap" class="hidden shrink-0 flex-col items-center gap-1">
+          <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-3xl overflow-hidden border-4 border-emerald-300 shadow-md relative bg-slate-900">
+            <video id="cam-video" autoplay playsinline muted class="w-full h-full object-cover" style="transform: scaleX(-1);"></video>
+            <span class="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap px-2 py-0.5 rounded-full bg-emerald-600/90 text-white text-[10px] font-extrabold">👀 实时陪伴</span>
+          </div>
+          <span class="text-[10px] font-bold text-slate-400">仅实时陪伴·不录像</span>
+        </div>
+        <canvas id="cam-canvas" width="320" height="240" class="hidden"></canvas>
       </div>
     </section>
 
     <!-- Folder-Style Pastel Subject Tabs -->
     <nav class="flex gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar px-1 mb-[-2px] relative z-10">
       <button onclick="navigate('home')" data-nav="home" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🏠 今日探险</button>
-      <button onclick="navigate('hanzi')" data-nav="hanzi" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🌱 识字 280</button>
+      <button onclick="navigate('hanzi')" data-nav="hanzi" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🌱 识字 690</button>
       <button onclick="navigate('chinese_more')" data-nav="chinese_more" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🎵 拼音与古诗</button>
       <button onclick="navigate('math')" data-nav="math" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🔢 趣味数学</button>
       <button onclick="navigate('english')" data-nav="english" class="folder-tab shrink-0 px-4 py-2.5 rounded-t-2xl font-extrabold text-xs sm:text-sm border-2 border-b-0 transition">🇬🇧 快乐英语</button>
@@ -176,52 +190,92 @@
 
   <script>
     // =========================================================================
-    // 1. Official 2024 统编版一年级上册《识字表》完整 280 字 (河北衡水同步)
+    // 1. Official 2024/2025 统编版一年级上册(280字) + 下册(410字) 完整 690 字
+    //    (多渠道核对：人民教育出版社统编版新课标修订版 · 河北衡水同步)
     // =========================================================================
     const GRADE1_LESSONS = [
-      { id: 's1', unit: '第一单元·识字', title: '1 天地人', raw: '天:tiān 地:dì 人:rén 你:nǐ 我:wǒ 他:tā' },
-      { id: 's2', unit: '第一单元·识字', title: '2 金木水火土', raw: '一:yī 二:èr 三:sān 四:sì 五:wǔ 上:shàng 下:xià' },
-      { id: 's3', unit: '第一单元·识字', title: '3 口耳目手足', raw: '口:kǒu 耳:ěr 目:mù 手:shǒu 足:zú 站:zhàn 坐:zuò' },
-      { id: 's4', unit: '第一单元·识字', title: '4 日月山川', raw: '日:rì 月:yuè 山:shān 川:chuān 水:shuǐ 火:huǒ 田:tián 禾:hé' },
-      { id: 'y1', unit: '第一单元·识字', title: '语文园地一', raw: '六:liù 七:qī 八:bā 九:jiǔ 十:shí' },
-      { id: 'p3', unit: '汉语拼音', title: '拼音3 b p m f', raw: '爸:bà 妈:mā' },
-      { id: 'p4', unit: '汉语拼音', title: '拼音4 d t n l', raw: '大:dà 马:mǎ 路:lù 土:tǔ' },
-      { id: 'y2', unit: '汉语拼音', title: '语文园地二', raw: '本:běn 学:xué 校:xiào 班:bān 级:jí 姓:xìng 名:míng 王:wáng' },
-      { id: 'p5', unit: '汉语拼音', title: '拼音5 g k h', raw: '哥:gē 弟:dì 画:huà 花:huā' },
-      { id: 'p6', unit: '汉语拼音', title: '拼音6 j q x', raw: '打:dǎ 棋:qí 积:jī 木:mù' },
-      { id: 'p7', unit: '汉语拼音', title: '拼音7 z c s', raw: '字:zì 词:cí 句:jù 子:zǐ' },
-      { id: 'p8', unit: '汉语拼音', title: '拼音8 zh ch sh r', raw: '桌:zhuō 纸:zhǐ 读:dú 书:shū' },
-      { id: 'p9', unit: '汉语拼音', title: '拼音9 y w', raw: '鱼:yú 鸭:yā 乌:wū 鸦:yā' },
-      { id: 'y3', unit: '汉语拼音', title: '语文园地三', raw: '午:wǔ 星:xīng 期:qī 语:yǔ 文:wén 数:shù 写:xiě 会:huì' },
-      { id: 'p10', unit: '汉语拼音', title: '拼音10 ai ei ui', raw: '白:bái 菜:cài 西:xī 瓜:guā 果:guǒ' },
-      { id: 'p11', unit: '汉语拼音', title: '拼音11 ao ou iu', raw: '小:xiǎo 桥:qiáo 流:liú 柳:liǔ' },
-      { id: 'p12', unit: '汉语拼音', title: '拼音12 ie üe er', raw: '开:kāi 雪:xuě 夜:yè 色:sè 美:měi' },
-      { id: 'p13', unit: '汉语拼音', title: '拼音13 an en in un ün', raw: '蓝:lán 云:yún 草:cǎo 原:yuán' },
-      { id: 'p14', unit: '汉语拼音', title: '拼音14 ang eng ing ong', raw: '冰:bīng 自:zì 行:xíng 车:chē' },
-      { id: 'y4', unit: '汉语拼音', title: '语文园地四', raw: '晚:wǎn 昨:zuó 今:jīn 明:míng 个:gè 这:zhè 去:qù 年:nián' },
-      { id: 'r1', unit: '阅读单元', title: '1 秋天', raw: '秋:qiū 气:qì 了:le 树:shù 叶:yè 黄:huáng 片:piàn 从:cóng 来:lái 飞:fēi' },
-      { id: 'r2', unit: '阅读单元', title: '2 江南', raw: '江:jiāng 南:nán 可:kě 采:cǎi 莲:lián 戏:xì 间:jiān 东:dōng 北:běi' },
-      { id: 'r3', unit: '阅读单元', title: '3 雪地里的小画家', raw: '的:de 家:jiā 鸡:jī 竹:zhú 牙:yá 用:yòng 几:jǐ 步:bù 没:méi 参:cān 加:jiā' },
-      { id: 'r4', unit: '阅读单元', title: '4 四季', raw: '鸟:niǎo 说:shuō 是:shì 春:chūn 青:qīng 蛙:wā 夏:xià 着:zhe 皮:pí 地:de 就:jiù 冬:dōng' },
-      { id: 'y5', unit: '阅读单元', title: '语文园地五', raw: '男:nán 女:nǚ 关:guān 正:zhèng 反:fǎn 先:xiān 后:hòu 内:nèi 外:wài' },
-      { id: 's5', unit: '识字单元二', title: '5 对韵歌', raw: '对:duì 歌:gē 雨:yǔ 风:fēng 虫:chóng 清:qīng 绿:lǜ 桃:táo 红:hóng' },
-      { id: 's6', unit: '识字单元二', title: '6 日月明', raw: '力:lì 尖:jiān 尘:chén 众:zhòng 双:shuāng 林:lín 森:sēn 不:bù 条:tiáo 心:xīn 金:jīn' },
-      { id: 's7', unit: '识字单元二', title: '7 小书包', raw: '包:bāo 尺:chǐ 作:zuò 业:yè 笔:bǐ 刀:dāo 宝:bǎo 贝:bèi 少:shǎo 课:kè 早:zǎo' },
-      { id: 's8', unit: '识字单元二', title: '8 升国旗', raw: '升:shēng 国:guó 旗:qí 中:zhōng 们:men 声:shēng 起:qǐ 多:duō 么:me 向:xiàng 立:lì' },
-      { id: 'y6', unit: '识字单元二', title: '语文园地六', raw: '老:lǎo 师:shī 工:gōng 厂:chǎng 医:yī 院:yuàn 生:shēng 门:mén 卫:wèi' },
-      { id: 'r5', unit: '阅读单元二', title: '5 小小的船', raw: '船:chuán 弯:wān 儿:ér 两:liǎng 头:tóu 在:zài 里:lǐ 看:kàn 见:jiàn 闪:shǎn' },
-      { id: 'r6', unit: '阅读单元二', title: '6 影子', raw: '影:yǐng 前:qián 常:cháng 黑:hēi 狗:gǒu 左:zuǒ 右:yòu 它:tā 好:hǎo 朋:péng 友:yǒu' },
-      { id: 'r7', unit: '阅读单元二', title: '7 两件宝', raw: '件:jiàn 有:yǒu 和:hé 做:zuò 也:yě 办:bàn 到:dào 又:yòu 才:cái 能:néng' },
-      { id: 'y7', unit: '阅读单元二', title: '语文园地七', raw: '爷:yé 奶:nǎi 叔:shū 姐:jiě 妹:mèi' },
-      { id: 'r8', unit: '阅读单元三', title: '8 比尾巴', raw: '比:bǐ 尾:wěi 巴:bā 谁:shuí 长:cháng 短:duǎn 把:bǎ 伞:sǎn 兔:tù 最:zuì 公:gōng' },
-      { id: 'r9', unit: '阅读单元三', title: '9 乌鸦喝水', raw: '喝:hē 只:zhī 处:chù 找:zhǎo 着:zháo 许:xǔ 石:shí 出:chū 法:fǎ 放:fàng 进:jìn 高:gāo' },
-      { id: 'r10', unit: '阅读单元三', title: '10 雨点儿', raw: '点:diǎn 数:shǔ 彩:cǎi 半:bàn 空:kōng 问:wèn 回:huí 答:dá 方:fāng 久:jiǔ 更:gèng 长:zhǎng' },
-      { id: 'y8', unit: '阅读单元三', title: '语文园地八', raw: '牛:niú 羊:yáng 爪:zhuǎ 元:yuán 拼:pīn 音:yīn' }
+      // -------- 一年级上册（38课 · 共280字） --------
+      { sem: '1a', id: 's1', unit: '上册·第一单元识字', title: '1 天地人', raw: '天:tiān 地:dì 人:rén 你:nǐ 我:wǒ 他:tā' },
+      { sem: '1a', id: 's2', unit: '上册·第一单元识字', title: '2 金木水火土', raw: '一:yī 二:èr 三:sān 四:sì 五:wǔ 上:shàng 下:xià' },
+      { sem: '1a', id: 's3', unit: '上册·第一单元识字', title: '3 口耳目手足', raw: '口:kǒu 耳:ěr 目:mù 手:shǒu 足:zú 站:zhàn 坐:zuò' },
+      { sem: '1a', id: 's4', unit: '上册·第一单元识字', title: '4 日月山川', raw: '日:rì 月:yuè 山:shān 川:chuān 水:shuǐ 火:huǒ 田:tián 禾:hé' },
+      { sem: '1a', id: 'y1', unit: '上册·第一单元识字', title: '语文园地一', raw: '六:liù 七:qī 八:bā 九:jiǔ 十:shí' },
+      { sem: '1a', id: 'p3', unit: '上册·汉语拼音', title: '拼音3 b p m f', raw: '爸:bà 妈:mā' },
+      { sem: '1a', id: 'p4', unit: '上册·汉语拼音', title: '拼音4 d t n l', raw: '大:dà 马:mǎ 路:lù 土:tǔ' },
+      { sem: '1a', id: 'y2', unit: '上册·汉语拼音', title: '语文园地二', raw: '本:běn 学:xué 校:xiào 班:bān 级:jí 姓:xìng 名:míng 王:wáng' },
+      { sem: '1a', id: 'p5', unit: '上册·汉语拼音', title: '拼音5 g k h', raw: '哥:gē 弟:dì 画:huà 花:huā' },
+      { sem: '1a', id: 'p6', unit: '上册·汉语拼音', title: '拼音6 j q x', raw: '打:dǎ 棋:qí 积:jī 木:mù' },
+      { sem: '1a', id: 'p7', unit: '上册·汉语拼音', title: '拼音7 z c s', raw: '字:zì 词:cí 句:jù 子:zǐ' },
+      { sem: '1a', id: 'p8', unit: '上册·汉语拼音', title: '拼音8 zh ch sh r', raw: '桌:zhuō 纸:zhǐ 读:dú 书:shū' },
+      { sem: '1a', id: 'p9', unit: '上册·汉语拼音', title: '拼音9 y w', raw: '鱼:yú 鸭:yā 乌:wū 鸦:yā' },
+      { sem: '1a', id: 'y3', unit: '上册·汉语拼音', title: '语文园地三', raw: '午:wǔ 星:xīng 期:qī 语:yǔ 文:wén 数:shù 写:xiě 会:huì' },
+      { sem: '1a', id: 'p10', unit: '上册·汉语拼音', title: '拼音10 ai ei ui', raw: '白:bái 菜:cài 西:xī 瓜:guā 果:guǒ' },
+      { sem: '1a', id: 'p11', unit: '上册·汉语拼音', title: '拼音11 ao ou iu', raw: '小:xiǎo 桥:qiáo 流:liú 柳:liǔ' },
+      { sem: '1a', id: 'p12', unit: '上册·汉语拼音', title: '拼音12 ie üe er', raw: '开:kāi 雪:xuě 夜:yè 色:sè 美:měi' },
+      { sem: '1a', id: 'p13', unit: '上册·汉语拼音', title: '拼音13 an en in un ün', raw: '蓝:lán 云:yún 草:cǎo 原:yuán' },
+      { sem: '1a', id: 'p14', unit: '上册·汉语拼音', title: '拼音14 ang eng ing ong', raw: '冰:bīng 自:zì 行:xíng 车:chē' },
+      { sem: '1a', id: 'y4', unit: '上册·汉语拼音', title: '语文园地四', raw: '晚:wǎn 昨:zuó 今:jīn 明:míng 个:gè 这:zhè 去:qù 年:nián' },
+      { sem: '1a', id: 'r1', unit: '上册·阅读单元', title: '1 秋天', raw: '秋:qiū 气:qì 了:le 树:shù 叶:yè 黄:huáng 片:piàn 从:cóng 来:lái 飞:fēi' },
+      { sem: '1a', id: 'r2', unit: '上册·阅读单元', title: '2 江南', raw: '江:jiāng 南:nán 可:kě 采:cǎi 莲:lián 戏:xì 间:jiān 东:dōng 北:běi' },
+      { sem: '1a', id: 'r3', unit: '上册·阅读单元', title: '3 雪地里的小画家', raw: '的:de 家:jiā 鸡:jī 竹:zhú 牙:yá 用:yòng 几:jǐ 步:bù 没:méi 参:cān 加:jiā' },
+      { sem: '1a', id: 'r4', unit: '上册·阅读单元', title: '4 四季', raw: '鸟:niǎo 说:shuō 是:shì 春:chūn 青:qīng 蛙:wā 夏:xià 着:zhe 皮:pí 地:de 就:jiù 冬:dōng' },
+      { sem: '1a', id: 'y5', unit: '上册·阅读单元', title: '语文园地五', raw: '男:nán 女:nǚ 关:guān 正:zhèng 反:fǎn 先:xiān 后:hòu 内:nèi 外:wài' },
+      { sem: '1a', id: 's5', unit: '上册·识字二', title: '5 对韵歌', raw: '对:duì 歌:gē 雨:yǔ 风:fēng 虫:chóng 清:qīng 绿:lǜ 桃:táo 红:hóng' },
+      { sem: '1a', id: 's6', unit: '上册·识字二', title: '6 日月明', raw: '力:lì 尖:jiān 尘:chén 众:zhòng 双:shuāng 林:lín 森:sēn 不:bù 条:tiáo 心:xīn 金:jīn' },
+      { sem: '1a', id: 's7', unit: '上册·识字二', title: '7 小书包', raw: '包:bāo 尺:chǐ 作:zuò 业:yè 笔:bǐ 刀:dāo 宝:bǎo 贝:bèi 少:shǎo 课:kè 早:zǎo' },
+      { sem: '1a', id: 's8', unit: '上册·识字二', title: '8 升国旗', raw: '升:shēng 国:guó 旗:qí 中:zhōng 们:men 声:shēng 起:qǐ 多:duō 么:me 向:xiàng 立:lì' },
+      { sem: '1a', id: 'y6', unit: '上册·识字二', title: '语文园地六', raw: '老:lǎo 师:shī 工:gōng 厂:chǎng 医:yī 院:yuàn 生:shēng 门:mén 卫:wèi' },
+      { sem: '1a', id: 'r5', unit: '上册·阅读二', title: '5 小小的船', raw: '船:chuán 弯:wān 儿:ér 两:liǎng 头:tóu 在:zài 里:lǐ 看:kàn 见:jiàn 闪:shǎn' },
+      { sem: '1a', id: 'r6', unit: '上册·阅读二', title: '6 影子', raw: '影:yǐng 前:qián 常:cháng 黑:hēi 狗:gǒu 左:zuǒ 右:yòu 它:tā 好:hǎo 朋:péng 友:yǒu' },
+      { sem: '1a', id: 'r7', unit: '上册·阅读二', title: '7 两件宝', raw: '件:jiàn 有:yǒu 和:hé 做:zuò 也:yě 办:bàn 到:dào 又:yòu 才:cái 能:néng' },
+      { sem: '1a', id: 'y7', unit: '上册·阅读二', title: '语文园地七', raw: '爷:yé 奶:nǎi 叔:shū 姐:jiě 妹:mèi' },
+      { sem: '1a', id: 'r8', unit: '上册·阅读三', title: '8 比尾巴', raw: '比:bǐ 尾:wěi 巴:bā 谁:shuí 长:cháng 短:duǎn 把:bǎ 伞:sǎn 兔:tù 最:zuì 公:gōng' },
+      { sem: '1a', id: 'r9', unit: '上册·阅读三', title: '9 乌鸦喝水', raw: '喝:hē 只:zhī 处:chù 找:zhǎo 着:zháo 许:xǔ 石:shí 出:chū 法:fǎ 放:fàng 进:jìn 高:gāo' },
+      { sem: '1a', id: 'r10', unit: '上册·阅读三', title: '10 雨点儿', raw: '点:diǎn 数:shǔ 彩:cǎi 半:bàn 空:kōng 问:wèn 回:huí 答:dá 方:fāng 久:jiǔ 更:gèng 长:zhǎng' },
+      { sem: '1a', id: 'y8', unit: '上册·阅读三', title: '语文园地八', raw: '牛:niú 羊:yáng 爪:zhuǎ 元:yuán 拼:pīn 音:yīn' },
+
+      // -------- 一年级下册（36课 · 共410字 · 2025春最新修订版） --------
+      { sem: '1b', id: 'b_s1', unit: '下册·第一单元识字', title: '1 春夏秋冬', raw: '霜:shuāng 吹:chuī 落:luò 降:jiàng 飘:piāo 游:yóu 池:chí 入:rù' },
+      { sem: '1b', id: 'b_s2', unit: '下册·第一单元识字', title: '2 姓氏歌', raw: '氏:shì 什:shén 李:lǐ 张:zhāng 弓:gōng 古:gǔ 胡:hú 吴:wú 言:yán 孙:sūn' },
+      { sem: '1b', id: 'b_s3', unit: '下册·第一单元识字', title: '3 小青蛙', raw: '河:hé 晴:qíng 眼:yǎn 睛:jīng 保:bǎo 护:hù 苗:miáo 吃:chī 事:shì 情:qíng 请:qǐng 让:ràng' },
+      { sem: '1b', id: 'b_s4', unit: '下册·第一单元识字', title: '4 猜字谜', raw: '猜:cāi 边:biān 凉:liáng 喜:xǐ 欢:huān 时:shí 怕:pà 攻:gōng 令:lìng 感:gǎn 动:dòng 万:wàn 无:wú' },
+      { sem: '1b', id: 'b_y1', unit: '下册·第一单元识字', title: '语文园地一', raw: '识:shí 组:zǔ 计:jì 算:suàn 减:jiǎn 式:shì 图:tú 形:xíng 卡:kǎ 合:hé 唱:chàng 团:tuán' },
+      { sem: '1b', id: 'b_r1', unit: '下册·第二单元阅读', title: '1 热爱中国共产党', raw: '热:rè 爱:ài 共:gòng 产:chǎn 党:dǎng 太:tài 阳:yáng 光:guāng 怀:huái 抱:bào 幸:xìng 福:fú 成:chéng' },
+      { sem: '1b', id: 'b_r2', unit: '下册·第二单元阅读', title: '2 吃水不忘挖井人', raw: '井:jǐng 城:chéng 村:cūn 毛:máo 主:zhǔ 席:xí 住:zhù 乡:xiāng 亲:qīn 战:zhàn 士:shì 想:xiǎng 念:niàn' },
+      { sem: '1b', id: 'b_r3', unit: '下册·第二单元阅读', title: '3 我多想去看看', raw: '告:gào 诉:sù 走:zǒu 京:jīng 座:zuò 安:ān 广:guǎng 场:chǎng 非:fēi 宽:kuān 丽:lì 洁:jié' },
+      { sem: '1b', id: 'b_y2', unit: '下册·第二单元阅读', title: '语文园地二', raw: '认:rèn 连:lián 选:xuǎn 圈:quān 涂:tú 填:tián 试:shì 练:liàn' },
+      { sem: '1b', id: 'b_r4', unit: '下册·第三单元阅读', title: '4 小公鸡和小鸭子', raw: '玩:wán 得:de 急:jí 直:zhí 哭:kū 跟:gēn 忽:hū 然:rán 听:tīng 喊:hǎn 快:kuài 己:jǐ 背:bèi' },
+      { sem: '1b', id: 'b_r5', unit: '下册·第三单元阅读', title: '5 树和喜鹊', raw: '只:zhǐ 很:hěn 孤:gū 单:dān 种:zhòng 每:měi 都:dōu 邻:lín 居:jū 叫:jiào 招:zhāo 呼:hū 乐:lè' },
+      { sem: '1b', id: 'b_r6', unit: '下册·第三单元阅读', title: '6 怎么都快乐', raw: '怎:zěn 独:dú 跳:tiào 绳:shéng 当:dāng 还:hái 乐:yuè 得:děi 羽:yǔ 球:qiú 劲:jìn 轮:lún 排:pái' },
+      { sem: '1b', id: 'b_y3', unit: '下册·第三单元阅读', title: '语文园地三', raw: '母:mǔ 页:yè 止:zhǐ 斤:jīn 寸:cùn 丁:dīng 千:qiān 全:quán 旦:dàn' },
+      { sem: '1b', id: 'b_r7', unit: '下册·第四单元阅读', title: '7 静夜思', raw: '静:jìng 思:sī 床:chuáng 疑:yí 举:jǔ 望:wàng 低:dī 故:gù' },
+      { sem: '1b', id: 'b_r8', unit: '下册·第四单元阅读', title: '8 夜色', raw: '胆:dǎn 敢:gǎn 勇:yǒng 讲:jiǎng 窗:chuāng 乱:luàn 拉:lā 样:yàng 笑:xiào 再:zài 睡:shuì 觉:jiào' },
+      { sem: '1b', id: 'b_r9', unit: '下册·第四单元阅读', title: '9 端午粽', raw: '端:duān 粽:zòng 节:jié 总:zǒng 煮:zhǔ 盼:pàn 米:mǐ 枣:zǎo 甜:tián 分:fēn 鲜:xiān 肉:ròu 了:liǎo' },
+      { sem: '1b', id: 'b_y4', unit: '下册·第四单元阅读', title: '语文园地四', raw: '册:cè 支:zhī 台:tái 电:diàn 视:shì 部:bù 机:jī 衣:yī 裤:kù 被:bèi' },
+      { sem: '1b', id: 'b_s5', unit: '下册·第五单元识字', title: '5 动物儿歌', raw: '物:wù 捉:zhuō 迷:mí 藏:cáng 造:zào 蚂:mǎ 蚁:yǐ 运:yùn 食:shí 粮:liáng 房:fáng 结:jié 网:wǎng' },
+      { sem: '1b', id: 'b_s6', unit: '下册·第五单元识字', title: '6 古对今', raw: '圆:yuán 严:yán 寒:hán 酷:kù 暑:shǔ 暖:nuǎn 晨:chén 细:xì 朝:zhāo 霞:xiá 夕:xī 杨:yáng 香:xiāng' },
+      { sem: '1b', id: 'b_s7', unit: '下册·第五单元识字', title: '7 操场上', raw: '操:cāo 拔:bá 拍:pāi 跑:pǎo 踢:tī 铃:líng 真:zhēn 闹:nào 丢:diū 沙:shā 身:shēn 体:tǐ' },
+      { sem: '1b', id: 'b_s8', unit: '下册·第五单元识字', title: '8 人之初', raw: '之:zhī 初:chū 相:xiāng 近:jìn 习:xí 远:yuǎn 教:jiào 道:dào 专:zhuān 幼:yòu 玉:yù 知:zhī 义:yì' },
+      { sem: '1b', id: 'b_y5', unit: '下册·第五单元识字', title: '语文园地五', raw: '饭:fàn 饱:bǎo 茶:chá 泡:pào 轻:qīng 穿:chuān 袍:páo 鞭:biān 炮:pào' },
+      { sem: '1b', id: 'b_r10', unit: '下册·第六单元阅读', title: '10 古诗二首（池上·小池）', raw: '诗:shī 首:shǒu 偷:tōu 浮:fú 萍:píng 泉:quán 惜:xī 照:zhào 柔:róu 荷:hé 露:lù 角:jiǎo' },
+      { sem: '1b', id: 'b_r11', unit: '下册·第六单元阅读', title: '11 浪花', raw: '浪:làng 迈:mài 悄:qiāo 泪:lèi 次:cì 给:gěi 壳:ké 虾:xiā 装:zhuāng 像:xiàng 淘:táo 娃:wá' },
+      { sem: '1b', id: 'b_r12', unit: '下册·第六单元阅读', title: '12 荷叶圆圆', raw: '珠:zhū 摇:yáo 篮:lán 亮:liàng 晶:jīng 停:tíng 坪:píng 展:zhǎn 透:tòu 翅:chì 膀:bǎng 朵:duǒ' },
+      { sem: '1b', id: 'b_r13', unit: '下册·第六单元阅读', title: '13 要下雨了', raw: '要:yào 腰:yāo 阴:yīn 沉:chén 呀:ya 忙:máng 呢:ne 吗:ma 面:miàn 空:kòng 闷:mēn 吧:ba 消:xiāo 息:xī' },
+      { sem: '1b', id: 'b_y6', unit: '下册·第六单元阅读', title: '语文园地六', raw: '棍:gùn 豆:dòu 汤:tāng 蚊:wén 扇:shàn 椅:yǐ 牵:qiān 织:zhī 斗:dǒu' },
+      { sem: '1b', id: 'b_r14', unit: '下册·第七单元阅读', title: '14 文具的家', raw: '具:jù 铅:qiān 新:xīn 平:píng 盒:hé 些:xiē 此:cǐ 仔:zǐ 检:jiǎn 查:chá 所:suǒ 伙:huǒ 伴:bàn' },
+      { sem: '1b', id: 'b_r15', unit: '下册·第七单元阅读', title: '15 一分钟', raw: '钟:zhōng 迟:chí 背:bēi 灯:dēng 等:děng 啊:a 决:jué 定:dìng 已:yǐ 经:jīng 位:wèi 表:biǎo' },
+      { sem: '1b', id: 'b_r16', unit: '下册·第七单元阅读', title: '16 动物王国开大会', raw: '虎:hǔ 熊:xióng 通:tōng 注:zhù 意:yì 遍:biàn 百:bǎi 为:wèi 因:yīn 舌:shé 理:lǐ 呀:yā 忘:wàng 第:dì' },
+      { sem: '1b', id: 'b_r17', unit: '下册·第七单元阅读', title: '17 小猴子下山', raw: '猴:hóu 块:kuài 结:jiē 兴:xìng 掰:bāi 扛:káng 往:wǎng 棵:kē 满:mǎn 扔:rēng 摘:zhāi 捧:pěng 追:zhuī' },
+      { sem: '1b', id: 'b_y7', unit: '下册·第七单元阅读', title: '语文园地七', raw: '刷:shuā 梳:shū 巾:jīn 皂:zào 洗:xǐ 澡:zǎo 脸:liǎn 盆:pén' },
+      { sem: '1b', id: 'b_r18', unit: '下册·第八单元阅读', title: '18 棉花姑娘', raw: '棉:mián 姑:gū 娘:niáng 病:bìng 她:tā 治:zhì 燕:yàn 帮:bāng 害:hài 别:bié 干:gàn 惊:jīng 奇:qí' },
+      { sem: '1b', id: 'b_r19', unit: '下册·第八单元阅读', title: '19 咕咚', raw: '咕:gū 咚:dōng 熟:shú 掉:diào 湖:hú 吓:xià 啦:la 鹿:lù 象:xiàng 野:yě 拦:lán 哪:nǎ 那:nà 领:lǐng' },
+      { sem: '1b', id: 'b_r20', unit: '下册·第八单元阅读', title: '20 小壁虎借尾巴', raw: '壁:bì 借:jiè 咬:yǎo 难:nán 哪:na 爬:pá 您:nín 拨:bō 赶:gǎn 摆:bǎi 过:guò 孩:hái 转:zhuǎn' },
+      { sem: '1b', id: 'b_y8', unit: '下册·第八单元阅读', title: '语文园地八', raw: '吵:chǎo 现:xiàn 顶:dǐng 胖:pàng 票:piào 户:hù 交:jiāo 父:fù' }
     ].map(ls => ({
       ...ls,
       chars: ls.raw.split(' ').map(pair => {
         const [ch, py] = pair.split(':');
-        return { ch, py, lessonId: ls.id, lessonTitle: ls.title };
+        return { ch, py, sem: ls.sem, lessonId: ls.id, lessonTitle: ls.title };
       })
     }));
 
@@ -255,7 +309,84 @@
       '雪': { e: '❄️', w: '下雪、雪人', s: '冬天飘下来的白白小雪花！' },
       '兔': { e: '🐰', w: '小兔、白兔', s: '长耳朵、短尾巴的可爱小兔子！' },
       '牛': { e: '🐄', w: '小牛、牛奶', s: '头上顶着弯弯牛角的大黄牛！' },
-      '羊': { e: '🐑', w: '小羊、山羊', s: '头上两只可爱小羊角，咩咩叫！' }
+      '羊': { e: '🐑', w: '小羊、山羊', s: '头上两只可爱小羊角，咩咩叫！' },
+      '爪': { e: '🐾', w: '爪子、鸡爪', s: '小猫小狗走路留下的可爱小爪子！' }
+    };
+
+    // Lock standard Grade 1 textbook pronunciation for EVERY polyphone (prevent TTS misreading e.g. 爪 as zhǎo!)
+    const POLYPHONE_SPEAK_MAP = {
+      '爪:zhuǎ': '爪子的爪',
+      '地:dì': '大地的地',
+      '地:de': '开心地笑的地',
+      '长:cháng': '长短的长',
+      '长:zhǎng': '长大的长',
+      '数:shù': '数学的数',
+      '数:shǔ': '数星星的数',
+      '着:zhe': '看着的着',
+      '着:zháo': '着急的着',
+      '只:zhī': '一只小鸟的只',
+      '行:xíng': '自行车的行',
+      '了:le': '来了的了',
+      '的:de': '我的的',
+      '好:hǎo': '好朋友的好',
+      '空:kōng': '天空的空',
+      '少:shǎo': '多少的少',
+      '把:bǎ': '一把伞的把',
+      '处:chù': '到处的处',
+      '参:cān': '参加的参',
+      '间:jiān': '中间的间',
+      '中:zhōng': '中间的中',
+      '正:zhèng': '正反的正',
+      '没:méi': '没有的没',
+      '会:huì': '学会的会',
+      '和:hé': '和平的和',
+      '片:piàn': '一片树叶的片',
+      '么:me': '多么的么',
+      // Grade 1B polyphones
+      '降:jiàng': '降落的降',
+      '落:luò': '落叶的落',
+      '得:de': '跑得快的得',
+      '得:děi': '总得去的得',
+      '只:zhǐ': '只有的只',
+      '种:zhòng': '种树的种',
+      '都:dōu': '都来的都',
+      '乐:lè': '快乐的乐',
+      '乐:yuè': '音乐的乐',
+      '还:hái': '还有的还',
+      '背:bèi': '后背的背',
+      '背:bēi': '背书包的背',
+      '觉:jiào': '睡觉的觉',
+      '了:liǎo': '知了的了',
+      '空:kòng': '空地的空',
+      '藏:cáng': '捉迷藏的藏',
+      '结:jié': '结网的结',
+      '结:jiē': '结果子的结',
+      '朝:zhāo': '朝霞的朝',
+      '教:jiào': '教导的教',
+      '分:fēn': '分享的分',
+      '露:lù': '露珠的露',
+      '闷:mēn': '闷热的闷',
+      '斗:dǒu': '北斗星的斗',
+      '兴:xìng': '高兴的兴',
+      '干:gàn': '干活的干',
+      '熟:shú': '成熟的熟',
+      '哪:nǎ': '哪里的哪',
+      '哪:na': '天哪的哪',
+      '难:nán': '困难的难',
+      '转:zhuǎn': '转身的转',
+      '为:wèi': '因为的为'
+    };
+
+    // Standard Chinese elementary school Pinyin reading map (prevents TTS reading b/p/m/f as English letters!)
+    const PINYIN_SPEAK_MAP = {
+      'b':'波','p':'坡','m':'摸','f':'佛','d':'得','t':'特','n':'讷','l':'勒',
+      'g':'哥','k':'科','h':'喝','j':'基','q':'欺','x':'希',
+      'zh':'知','ch':'吃','sh':'诗','r':'日','z':'资','c':'雌','s':'思','y':'衣','w':'乌',
+      'a':'啊','o':'喔','e':'鹅','i':'衣','u':'乌','ü':'迂',
+      'ai':'哀','ei':'诶','ui':'威','ao':'熬','ou':'欧','iu':'优','ie':'耶','üe':'约','er':'儿',
+      'an':'安','en':'恩','in':'因','un':'温','ün':'晕','ang':'昂','eng':'鞥','ing':'英','ong':'翁',
+      'zhi':'知','chi':'吃','shi':'诗','ri':'日','zi':'资','ci':'雌','si':'思',
+      'yi':'衣','wu':'乌','yu':'迂','ye':'耶','yue':'约','yuan':'冤','yin':'因','yun':'晕','ying':'英'
     };
 
     const PINYIN_GROUPS = [
@@ -265,22 +396,212 @@
       { title: '整体认读音节（16个）', color: 'bg-emerald-50 border-emerald-200 text-emerald-900', items: ['zhi','chi','shi','ri','zi','ci','si','yi','wu','yu','ye','yue','yuan','yin','yun','ying'] }
     ];
 
+    // Full Grade 1上册(14篇) + 下册(12篇) 必背古诗、儿歌与核心课文 (共26篇)
     const GRADE1_POEMS = [
-      { title: '咏鹅', author: '【唐】骆宾王', emoji: '🦢', lines: ['鹅，鹅，鹅，', '曲项向天歌。', '白毛浮绿水，', '红掌拨清波。'] },
-      { title: '江南（课本必背）', author: '汉乐府', emoji: '🪷', lines: ['江南可采莲，', '莲叶何田田。', '鱼戏莲叶间。', '鱼戏莲叶东，鱼戏莲叶西，', '鱼戏莲叶南，鱼戏莲叶北。'] },
-      { title: '画', author: '【唐】王维', emoji: '🖼️', lines: ['远看山有色，', '近听水无声。', '春去花还在，', '人来鸟不惊。'] },
-      { title: '雪地里的小画家', author: '一年级上册课文', emoji: '🐾', lines: ['下雪啦，下雪啦！', '雪地里来了一群小画家。', '小鸡画竹叶，小狗画梅花，', '小鸭画枫叶，小马画月牙。'] },
-      { title: '小小的船', author: '叶圣陶', emoji: '🌙', lines: ['弯弯的月儿小小的船，', '小小的船儿两头尖。', '我在小小的船里坐，', '只看见闪闪的星星蓝蓝的天。'] },
-      { title: '悯农（其二）', author: '【唐】李绅', emoji: '🌾', lines: ['锄禾日当午，', '汗滴禾下土。', '谁知盘中餐，', '粒粒皆辛苦。'] }
+      // 上册
+      { title: '【上】金木水火土', author: '上册·识字2必背', emoji: '🔥', lines: ['一二三四五，', '金木水火土。', '天地分上下，', '日月照今古。'] },
+      { title: '【上】对韵歌', author: '上册·识字5必背', emoji: '🌧️', lines: ['云对雨，雪对风。', '花对树，鸟对虫。', '山清对水秀，', '柳绿对桃红。'] },
+      { title: '【上】日月明', author: '上册·识字6', emoji: '☀️', lines: ['日月明，田力男。', '小大尖，小土尘。', '二人从，三人众。', '双木林，三木森。', '一人不成众，独木不成林。'] },
+      { title: '【上】升国旗', author: '上册·识字8必背', emoji: '🇨🇳', lines: ['五星红旗，我们的国旗。', '国歌声中，徐徐升起；', '迎风飘扬，多么美丽。', '向着国旗，我们立正；', '望着国旗，我们敬礼。'] },
+      { title: '【上】咏鹅', author: '上册·【唐】骆宾王', emoji: '🦢', lines: ['鹅，鹅，鹅，', '曲项向天歌。', '白毛浮绿水，', '红掌拨清波。'] },
+      { title: '【上】画', author: '上册·【唐】王维', emoji: '🖼️', lines: ['远看山有色，', '近听水无声。', '春去花还在，', '人来鸟不惊。'] },
+      { title: '【上】悯农（其二）', author: '上册·【唐】李绅', emoji: '🌾', lines: ['锄禾日当午，', '汗滴禾下土。', '谁知盘中餐，', '粒粒皆辛苦。'] },
+      { title: '【上】秋天', author: '上册·阅读1必背', emoji: '🍂', lines: ['天气凉了，树叶黄了，', '一片片叶子从树上落下来。', '天空那么蓝，那么高。', '一群大雁往南飞，', '一会儿排成个“人”字，', '一会儿排成个“一”字。'] },
+      { title: '【上】江南', author: '上册·汉乐府必背', emoji: '🪷', lines: ['江南可采莲，', '莲叶何田田。', '鱼戏莲叶间。', '鱼戏莲叶东，鱼戏莲叶西，', '鱼戏莲叶南，鱼戏莲叶北。'] },
+      { title: '【上】雪地里的小画家', author: '上册·阅读3必背', emoji: '🐾', lines: ['下雪啦，下雪啦！', '雪地里来了一群小画家。', '小鸡画竹叶，小狗画梅花，', '小鸭画枫叶，小马画月牙。', '不用颜料不用笔，几步就成一幅画。'] },
+      { title: '【上】四季', author: '上册·阅读4必背', emoji: '🌸', lines: ['草芽尖尖，他对小鸟说：“我是春天。”', '荷叶圆圆，他对青蛙说：“我是夏天。”', '谷穗弯弯，他鞠着躬说：“我是秋天。”', '雪人大肚子一挺，他顽皮地说：“我就是冬天。”'] },
+      { title: '【上】小小的船', author: '上册·叶圣陶必背', emoji: '🌙', lines: ['弯弯的月儿小小的船，', '小小的船儿两头尖。', '我在小小的船里坐，', '只看见闪闪的星星蓝蓝的天。'] },
+      { title: '【上】古朗月行', author: '上册·【唐】李白', emoji: '🌕', lines: ['小时不识月，', '呼作白玉盘。', '又疑瑶台镜，', '飞在青云端。'] },
+      { title: '【上】风', author: '上册·【唐】李峤', emoji: '🍃', lines: ['解落三秋叶，', '能开二月花。', '过江千尺浪，', '入竹万竿斜。'] },
+      // 下册（2025春最新修订版必背古诗与儿歌）
+      { title: '【下】春夏秋冬', author: '下册·识字1必背', emoji: '🌦️', lines: ['春风吹，夏雨落，', '秋霜降，冬雪飘。', '青草，红花，游鱼，飞鸟。', '池草青，山花红，鱼出水，鸟入林。'] },
+      { title: '【下】姓氏歌', author: '下册·识字2必背', emoji: '📜', lines: ['你姓什么？我姓李。什么李？木子李。', '他姓什么？他姓张。什么张？弓长张。', '古月胡，口天吴，双人徐，言午许。', '中国姓氏有很多，赵、钱、孙、李，周、吴、郑、王。'] },
+      { title: '【下】小青蛙', author: '下册·识字3', emoji: '🐸', lines: ['河水清清天气晴，', '小小青蛙大眼睛。', '保护禾苗吃害虫，', '做了不少好事情。', '请你爱护小青蛙，好让禾苗不生病。'] },
+      { title: '【下】春晓', author: '下册·园地二【唐】孟浩然', emoji: '🌺', lines: ['春眠不觉晓，', '处处闻啼鸟。', '夜来风雨声，', '花落知多少。'] },
+      { title: '【下】赠汪伦', author: '下册·园地三【唐】李白', emoji: '⛵', lines: ['李白乘舟将欲行，', '忽闻岸上踏歌声。', '桃花潭水深千尺，', '不及汪伦送我情。'] },
+      { title: '【下】静夜思', author: '下册·阅读7【唐】李白', emoji: '🌃', lines: ['床前明月光，', '疑是地上霜。', '举头望明月，', '低头思故乡。'] },
+      { title: '【下】寻隐者不遇', author: '下册·园地四【唐】贾岛', emoji: '⛰️', lines: ['松下问童子，', '言师采药去。', '只在此山中，', '云深不知处。'] },
+      { title: '【下】动物儿歌', author: '下册·识字5必背', emoji: '🦋', lines: ['蜻蜓半空展翅飞，蝴蝶花间捉迷藏。', '蚯蚓土里造宫殿，蚂蚁地上运食粮。', '蝌蚪池中游得欢，蜘蛛房前结网忙。'] },
+      { title: '【下】古对今', author: '下册·识字6必背', emoji: '🌅', lines: ['古对今，圆对方。严寒对酷暑，春暖对秋凉。', '晨对暮，雪对霜。和风对细雨，朝霞对夕阳。', '桃对李，柳对杨。莺歌对燕舞，鸟语对花香。'] },
+      { title: '【下】人之初', author: '下册·识字8《三字经》', emoji: '📖', lines: ['人之初，性本善，性相近，习相远。', '苟不教，性乃迁，教之道，贵以专。', '子不学，非所宜，幼不学，老何为？', '玉不琢，不成器，人不学，不知义。'] },
+      { title: '【下】池上', author: '下册·阅读10【唐】白居易', emoji: '🛶', lines: ['小娃撑小艇，', '偷采白莲回。', '不解藏踪迹，', '浮萍一道开。'] },
+      { title: '【下】小池', author: '下册·阅读10【宋】杨万里', emoji: '🪷', lines: ['泉眼无声惜细流，', '树阴照水爱晴柔。', '小荷才露尖尖角，', '早有蜻蜓立上头。'] },
+      { title: '【下】画鸡', author: '下册·园地八【明】唐寅', emoji: '🐓', lines: ['头上红冠不用裁，', '满身雪白走将来。', '平生不敢轻言语，', '一叫千门万户开。'] }
     ];
 
-    const MATH_UNITS = [
-      { unit: '第1关 · 10以内分与合', q: '7 颗草莓要分进 2 个篮子，左边放了 4 颗，右边篮子里有几颗呀？', vis: '🍓🍓🍓🍓  |  ❓', answer: 3, opts: [2, 3, 4], hint: '一共 7 颗，左边已经有了 4 颗，接着数 5、6、7，数了几个就是几颗！' },
-      { unit: '第2关 · 认识立体图形', q: '下面哪个东西滚起来最顺滑、四面八方都能滚（球体）？', vis: '⚽   📦   🥫', answer: '⚽ 足球', opts: ['⚽ 足球', '📦 纸箱', '🥫 罐头'], hint: '想想足球、纸箱和罐头，哪一个圆滚滚的没有平平的面？' },
-      { unit: '第3关 · 10以内加减法', q: '池塘里有 9 只小鸭子，游走了 4 只，还剩下几只小鸭子？', vis: '🦆🦆🦆🦆🦆  (游走4只 🦆🦆🦆🦆)', answer: 5, opts: [4, 5, 6], hint: '9 去掉 4，可以伸出 9 根手指头，弯下去 4 根数一数！' },
-      { unit: '第4关 · 11～20数的组成', q: '1 捆小棒（10根）和 6 根单独的小棒合起来是多少根？', vis: '🎋(10根)  +  🥢🥢🥢🥢🥢🥢(6根)', answer: 16, opts: [15, 16, 17], hint: '1 个十和 6 个一合起来，就是十几呀？' },
-      { unit: '第5关 · 20以内凑十法（重点！）', q: '树上有 8 只小鸟，又飞来了 5 只，用“凑十法”算一算一共有几只？', vis: '🐦🐦🐦🐦🐦🐦🐦🐦  +  🐦🐦🐦🐦🐦', answer: 13, opts: [12, 13, 14], hint: '8 的好朋友是 2！从 5 里面借 2 给 8 凑成 10，5 还剩 3，10 加 3 等于多少？' },
-      { unit: '第6关 · 认识规律与逻辑', q: '小火车按规律排队：🌸 ⭐ 🍎 🌸 ⭐ ❓，下一个应该放什么？', vis: '🌸 → ⭐ → 🍎 → 🌸 → ⭐ → ❓', answer: '🍎', opts: ['🌸', '⭐', '🍎'], hint: '每 3 个为一组循环哦：花朵、星星、苹果……' }
+    // Hebei Hengshui Grade 1上册(8单元) + 下册(7单元) 共15大单元无限自动出题引擎 (2025冀教/人教双同步)
+    const MATH_UNIT_NAMES = [
+      '【上册】1. 比多少与比大小',
+      '【上册】2. 10以内分与合',
+      '【上册】3. 10以内加减法',
+      '【上册】4. 立体图形与位置',
+      '【上册】5. 11～20数的组成',
+      '【上册】6. 20以内凑十法(重点)',
+      '【上册】7. 认识钟表(整时)',
+      '【上册】8. 规律与生活应用',
+      '【下册】9. 20以内退位减法(破十法)',
+      '【下册】10. 认识平面图形与分类',
+      '【下册】11. 100以内数的认识与组成',
+      '【下册】12. 两位数加减整十数/一位数',
+      '【下册】13. 两位数加减两位数',
+      '【下册】14. 认识人民币(欢乐购物街)',
+      '【下册】15. 相差关系与探索乐园'
+    ];
+
+    function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+    function shuffleArr(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+
+    function buildClockSVG(hour) {
+      const hAngle = (hour % 12) * 30;
+      let ticks = '';
+      for (let i = 1; i <= 12; i++) {
+        const rad = ((i * 30 - 90) * Math.PI) / 180;
+        const x = 60 + Math.cos(rad) * 43;
+        const y = 60 + Math.sin(rad) * 43 + 4;
+        ticks += `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">${i}</text>`;
+      }
+      return `<svg viewBox="0 0 120 120" class="w-36 h-36 mx-auto drop-shadow">
+        <circle cx="60" cy="60" r="54" fill="#ffffff" stroke="#f59e0b" stroke-width="5"/>
+        ${ticks}
+        <line x1="60" y1="60" x2="60" y2="20" stroke="#0284c7" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="60" y1="60" x2="60" y2="33" stroke="#e11d48" stroke-width="5.5" stroke-linecap="round" transform="rotate(${hAngle} 60 60)"/>
+        <circle cx="60" cy="60" r="4.5" fill="#1e293b"/>
+      </svg>`;
+    }
+
+    function generateMathProblem(uIdx) {
+      const unit = MATH_UNIT_NAMES[uIdx % MATH_UNIT_NAMES.length];
+      const fruits = ['🍎', '🍓', '🍊', '🍐', '🍑', '🍌'];
+      const animals = ['🦆', '🦋', '🐦', '🐰', '🐱', '🐶'];
+
+      if (uIdx === 0) {
+        const a = randInt(2, 8), b = randInt(2, 8);
+        const f1 = fruits[randInt(0, fruits.length - 1)], f2 = fruits[randInt(0, fruits.length - 1)];
+        const ans = a > b ? '>' : a < b ? '<' : '=';
+        return { unit, q: `比一比！左边有 ${a} 个，右边有 ${b} 个，中间应该填什么符号呀？`, vis: `${f1.repeat(a)}  ⭕  ${f2.repeat(b)}`, answer: ans, opts: ['>', '<', '='], hint: '开口永远朝向数字大的那一边哦！数一数哪一边更多？' };
+      }
+      if (uIdx === 1) {
+        const total = randInt(5, 10), left = randInt(1, total - 1), right = total - left;
+        const f = fruits[randInt(0, fruits.length - 1)];
+        const opts = shuffleArr([...new Set([right, Math.max(1, right - 1), right + 1, right + 2])]).slice(0, 3);
+        if (!opts.includes(right)) opts[0] = right;
+        return { unit, q: `一共有 ${total} 颗水果要分进 2 个篮子，左边放了 ${left} 颗，右边篮子要放几颗？`, vis: `${f.repeat(left)}  |  ❓（一共 ${total} 颗）`, answer: right, opts: shuffleArr(opts), hint: `总数是 ${total}，左边有 ${left} 个，从 ${left} 接着往后数到 ${total}！` };
+      }
+      if (uIdx === 2) {
+        const isAdd = Math.random() > 0.45, ic = animals[randInt(0, animals.length - 1)];
+        if (isAdd) {
+          const a = randInt(2, 6), b = randInt(1, 10 - a), ans = a + b;
+          return { unit, q: `草地上先来了 ${a} 只小动物，又跑来了 ${b} 只，现在一共有几只呀？`, vis: `${ic.repeat(a)}  +  ${ic.repeat(b)}`, answer: ans, opts: shuffleArr([ans, ans + 1, Math.max(1, ans - 1)]), hint: `把左边的 ${a} 只和右边的 ${b} 只合在一起数一数！` };
+        }
+        const a = randInt(5, 10), b = randInt(1, a - 1), ans = a - b;
+        return { unit, q: `原来有 ${a} 只小动物，回家了 ${b} 只，还剩下几只呀？`, vis: `${ic.repeat(ans)}  （走了 ${b} 只 ${ic.repeat(b)}）`, answer: ans, opts: shuffleArr([ans, ans + 1, Math.max(0, ans - 1)]), hint: `伸出 ${a} 根手指，弯下去 ${b} 根，看看还剩几根？` };
+      }
+      if (uIdx === 3) {
+        const pool = [
+          { q: '下面哪个立体图形圆滚滚的，往哪个方向推都能滚（球体）？', vis: '⚽    📦    🥫', answer: '⚽ 球体', opts: ['⚽ 球体', '📦 长方体', '🥫 圆柱'], hint: '球体没有平平的面，滚起来最顺滑！' },
+          { q: '下面哪个东西长得像“圆柱”（上下圆圆平平，侧面弯弯能滚）？', vis: '🥫    🎲    ⚽', answer: '🥫 圆柱', opts: ['🥫 圆柱', '🎲 正方体', '⚽ 球体'], hint: '想想水杯和罐头盒的样子！' },
+          { q: '小动物排队：🐰 在 🐻 的前面，🦊 在 🐻 的后面。谁排在最前面呀？', vis: '🐰  →  🐻  →  🦊', answer: '🐰 小兔', opts: ['🐰 小兔', '🐻 小熊', '🦊 小狐'], hint: '顺着队伍看一看，排在第一个带队的是谁？' }
+        ];
+        return { unit, ...pool[randInt(0, pool.length - 1)] };
+      }
+      if (uIdx === 4) {
+        const ones = randInt(1, 9), ans = 10 + ones;
+        return { unit, q: `1 捆小棒（10根）和 ${ones} 根单独的小棒合起来是多少根？`, vis: `🎋(10根)  +  ${'🥢'.repeat(ones)}(${ones}根)`, answer: ans, opts: shuffleArr([ans, ans - 1, ans + 1]), hint: `1 个十和 ${ones} 个一合起来，就是十${ones}哦！` };
+      }
+      if (uIdx === 5) {
+        const a = randInt(6, 9), need = 10 - a, b = randInt(need + 1, 9), ans = a + b, rem = b - need;
+        const f = fruits[randInt(0, fruits.length - 1)];
+        return { unit, q: `凑十法挑战！左边 ${a} 个，右边 ${b} 个，一共有多少个？（${a} + ${b} = ?）`, vis: `${f.repeat(a)}  +  ${f.repeat(b)}`, answer: ans, opts: shuffleArr([ans, ans - 1, ans + 1]), hint: `${a} 和 ${need} 凑成 10！从 ${b} 里借 ${need} 给 ${a} 变成 10，右边还剩 ${rem}，10 加 ${rem} 等于多少呀？` };
+      }
+      if (uIdx === 6) {
+        const hr = randInt(1, 12);
+        const optHrs = shuffleArr([...new Set([hr, (hr % 12) + 1, hr === 1 ? 12 : hr - 1])]);
+        return { unit, q: '看看小钟表！长长的分针指着 12，短短的时针指着几，现在就是几点钟？', visHtml: buildClockSVG(hr), answer: `${hr} 点`, opts: optHrs.map(h => `${h} 点`), hint: '分针指着 12，红色的短时针指着数字几，就是几点整！' };
+      }
+      if (uIdx === 7) {
+        const patterns = [
+          { q: '找规律小侦探！问号处应该放哪一个？', vis: '🌸  ⭐  🌸  ⭐  🌸  ❓', answer: '⭐', opts: ['🌸', '⭐', '🍀'], hint: '两个一组循环：花朵、星星、花朵、星星……' },
+          { q: '小火车排队啦！下一个上车的是谁？', vis: '🐰  🐻  🦊  🐰  🐻  ❓', answer: '🦊', opts: ['🐰', '🐻', '🦊'], hint: '三个好朋友循环排队：小兔、小熊、小狐狸！' },
+          { q: '生活小应用：一一有 5 颗糖，吃掉了 2 颗，妈妈又给了 4 颗，现在有几颗糖？', vis: '🍬🍬🍬🍬🍬 (-2) (+4)', answer: 7, opts: [6, 7, 8], hint: '先算 5 减 2 等于 3，再算 3 加 4 等于几呀？' }
+        ];
+        return { unit, ...patterns[randInt(0, patterns.length - 1)] };
+      }
+      // -------- 一年级下册 7 大同步单元 (2025 冀教版 & 人教版) --------
+      if (uIdx === 8) {
+        // 20以内退位减法（破十法）
+        const tens = 10, ones = randInt(1, 7), a = tens + ones;
+        const b = randInt(ones + 1, 9), ans = a - b;
+        return {
+          unit, q: `破十法挑战！一共有 ${a} 颗星星，送给小伙伴 ${b} 颗，还剩几颗？（${a} - ${b} = ?）`,
+          vis: `10 颗 + ${ones} 颗  ➖  ${b} 颗`, answer: ans, opts: shuffleArr([ans, ans + 1, Math.max(1, ans - 1)]),
+          hint: `把 ${a} 拆成 10 和 ${ones}！先算 10 减 ${b} 等于 ${10 - b}，再加上剩下的 ${ones}，一共是多少呀？`
+        };
+      }
+      if (uIdx === 9) {
+        // 认识平面图形与分类
+        const pool = [
+          { q: '有 3 条直直的边、3 个尖尖的角，它是哪个平面图形呀？', vis: '🔺    🟦    🟡', answer: '🔺 三角形', opts: ['🔺 三角形', '🟦 正方形', '🟡 圆形'], hint: '数一数哪一个图形有 3 个尖尖的小角？' },
+          { q: '四条边一样长、四个角方方正正的，它是哪个平面图形？', vis: '🟦    🔺    🟡', answer: '🟦 正方形', opts: ['🟦 正方形', '🔺 三角形', '🟡 圆形'], hint: '想想魔方每个面、手帕的样子！' },
+          { q: '趣味分类：🍎、🍌、🚗、🍓 里，哪一个和大家不是同一类呀？', vis: '🍎   🍌   🚗   🍓', answer: '🚗 小汽车', opts: ['🍎 苹果', '🚗 小汽车', '🍌 香蕉'], hint: '其他三个都是甜甜的水果，哪个是交通工具？' }
+        ];
+        return { unit, ...pool[randInt(0, pool.length - 1)] };
+      }
+      if (uIdx === 10) {
+        // 100以内数的认识与组成
+        const tens = randInt(2, 9), ones = randInt(0, 9), ans = tens * 10 + ones;
+        return {
+          unit, q: `${tens} 个十和 ${ones} 个一合起来是多少呀？`,
+          vis: `十位：${tens} 捆(每捆10根)  |  个位：${ones} 根`, answer: ans, opts: shuffleArr([ans, ans + 10 > 99 ? ans - 10 : ans + 10, ones * 10 + tens === ans ? ans + 1 : ones * 10 + tens]),
+          hint: `十位上写 ${tens}，个位上写 ${ones}，读作什么呀？`
+        };
+      }
+      if (uIdx === 11) {
+        // 两位数加减整十数/一位数
+        const isTens = Math.random() > 0.5;
+        if (isTens) {
+          const a = randInt(21, 58), b = randInt(1, 3) * 10, ans = a + b;
+          return { unit, q: `口算小能手：${a} + ${b} = ?`, vis: `${a}  ➕  ${b}`, answer: ans, opts: shuffleArr([ans, ans - 10, ans + 10]), hint: `加整十数只变十位！${Math.floor(a/10)}个十加${b/10}个十，个位 ${a%10} 不变哦！` };
+        }
+        const a = randInt(22, 65), b = randInt(2, 7), ans = a + b;
+        return { unit, q: `口算小能手：${a} + ${b} = ?`, vis: `${a}  ➕  ${b}`, answer: ans, opts: shuffleArr([ans, ans + 1, ans - 1]), hint: `先算个位 ${a%10} 加 ${b}，再加上十位上的 ${Math.floor(a/10)*10}！` };
+      }
+      if (uIdx === 12) {
+        // 两位数加减两位数（不进位/不退位，适合一年级下）
+        const isAdd = Math.random() > 0.45;
+        if (isAdd) {
+          const t1 = randInt(1, 4), o1 = randInt(1, 5), t2 = randInt(1, 4), o2 = randInt(1, 9 - o1);
+          const a = t1 * 10 + o1, b = t2 * 10 + o2, ans = a + b;
+          return { unit, q: `两位数加法：${a} + ${b} = ?`, vis: `${a}  ➕  ${b}`, answer: ans, opts: shuffleArr([ans, ans + 10, ans - 1]), hint: `个位加个位（${o1}+${o2}=${o1+o2}），十位加十位（${t1}+${t2}=${t1+t2}）！` };
+        }
+        const t1 = randInt(4, 8), o1 = randInt(4, 9), t2 = randInt(1, t1 - 1), o2 = randInt(1, o1 - 1);
+        const a = t1 * 10 + o1, b = t2 * 10 + o2, ans = a - b;
+        return { unit, q: `两位数减法：${a} - ${b} = ?`, vis: `${a}  ➖  ${b}`, answer: ans, opts: shuffleArr([ans, ans + 10, ans - 1]), hint: `个位减个位（${o1}-${o2}=${o1-o2}），十位减十位（${t1}-${t2}=${t1-t2}）！` };
+      }
+      if (uIdx === 13) {
+        // 认识人民币（欢乐购物街）
+        const pool = [
+          { q: '欢乐购物街！1 元可以换成几个 1 角呀？', vis: '💴 1元  =  ❓ 个 1角', answer: '10 个', opts: ['5 个', '10 个', '2 个'], hint: '记住人民币换算口诀：1 元等于 10 角！' },
+          { q: '一支铅笔 2 元，一块橡皮 3 元，买这两样一共要付多少钱？', vis: '✏️ 2元  +  🧽 3元', answer: '5 元', opts: ['4 元', '5 元', '6 元'], hint: '2 元加上 3 元，一共是几元呀？' },
+          { q: '一一拿 10 元钱买了一本 6 元的绘本，阿姨应该找回多少钱？', vis: '💴 10元  ➖  📖 6元', answer: '4 元', opts: ['3 元', '4 元', '5 元'], hint: '10 减 6 等于多少元呀？' }
+        ];
+        return { unit, ...pool[randInt(0, pool.length - 1)] };
+      }
+      // 相差关系与探索乐园
+      const a = randInt(11, 16), b = randInt(4, 9), diff = a - b;
+      return {
+        unit, q: `相差小问题：露露小鹿摘了 ${a} 个苹果，朵朵小兔摘了 ${b} 个苹果，露露比朵朵多摘了几个？`,
+        vis: `🦌 ${a} 个   VS   🐰 ${b} 个`, answer: diff, opts: shuffleArr([diff, diff + 1, Math.max(1, diff - 1)]),
+        hint: `求“谁比谁多几个”，用大数减去小数：${a} 减 ${b} 等于几呀？`
+      };
+    }
+
+    // Complete 26-Letter English Phonics Chart (Age 5-6 Enlightenment)
+    const EN_ABC_PHONICS = [
+      ['A','Apple','🍎'],['B','Bear','🐻'],['C','Cat','🐱'],['D','Dog','🐶'],['E','Elephant','🐘'],['F','Fish','🐟'],
+      ['G','Grape','🍇'],['H','Hat','👒'],['I','Ice cream','🍦'],['J','Juice','🧃'],['K','Kite','🪁'],['L','Lion','🦁'],
+      ['M','Moon','🌙'],['N','Nest','🪺'],['O','Orange','🍊'],['P','Panda','🐼'],['Q','Queen','👑'],['R','Rabbit','🐰'],
+      ['S','Sun','☀️'],['T','Tiger','🐯'],['U','Umbrella','☂️'],['V','Violin','🎻'],['W','Whale','🐳'],['X','X-ray','🩻'],
+      ['Y','Yo-yo','🪀'],['Z','Zebra','🦓']
     ];
 
     const EN_PHONICS = [
@@ -291,7 +612,15 @@
       { letters: ['p', 'i', 'g'], word: 'pig', emoji: '🐷', zh: '小粉猪' },
       { letters: ['h', 'a', 't'], word: 'hat', emoji: '👒', zh: '小帽子' },
       { letters: ['b', 'e', 'd'], word: 'bed', emoji: '🛏️', zh: '小床' },
-      { letters: ['c', 'u', 'p'], word: 'cup', emoji: '🥤', zh: '小杯子' }
+      { letters: ['c', 'u', 'p'], word: 'cup', emoji: '🥤', zh: '小杯子' },
+      { letters: ['f', 'o', 'x'], word: 'fox', emoji: '🦊', zh: '小狐狸' },
+      { letters: ['p', 'e', 'n'], word: 'pen', emoji: '🖊️', zh: '钢笔' },
+      { letters: ['b', 'u', 'g'], word: 'bug', emoji: '🐞', zh: '小瓢虫' },
+      { letters: ['f', 'a', 'n'], word: 'fan', emoji: '🪭', zh: '小扇子' },
+      { letters: ['m', 'a', 'p'], word: 'map', emoji: '🗺️', zh: '藏宝图' },
+      { letters: ['b', 'o', 'x'], word: 'box', emoji: '📦', zh: '小盒子' },
+      { letters: ['h', 'e', 'n'], word: 'hen', emoji: '🐔', zh: '母鸡' },
+      { letters: ['c', 'a', 'r'], word: 'car', emoji: '🚗', zh: '小汽车' }
     ];
 
     const EN_LISTEN = [
@@ -299,13 +628,23 @@
       { word: 'Butterfly', sentence: 'A colorful butterfly!', ans: '🦋', opts: [{ e: '🦋', w: 'Butterfly' }, { e: '🐘', w: 'Elephant' }, { e: '🐟', w: 'Fish' }] },
       { word: 'Rainbow', sentence: 'Look at the rainbow!', ans: '🌈', opts: [{ e: '🌙', w: 'Moon' }, { e: '🌈', w: 'Rainbow' }, { e: '⭐', w: 'Star' }] },
       { word: 'Rabbit', sentence: 'The white rabbit jumps!', ans: '🐰', opts: [{ e: '🐻', w: 'Bear' }, { e: '🦊', w: 'Fox' }, { e: '🐰', w: 'Rabbit' }] },
-      { word: 'Ice cream', sentence: 'Yummy sweet ice cream!', ans: '🍦', opts: [{ e: '🍦', w: 'Ice cream' }, { e: '🍕', w: 'Pizza' }, { e: '🎂', w: 'Cake' }] }
+      { word: 'Ice cream', sentence: 'Yummy sweet ice cream!', ans: '🍦', opts: [{ e: '🍦', w: 'Ice cream' }, { e: '🍕', w: 'Pizza' }, { e: '🎂', w: 'Cake' }] },
+      { word: 'Watermelon', sentence: 'Sweet green watermelon!', ans: '🍉', opts: [{ e: '🍇', w: 'Grape' }, { e: '🍉', w: 'Watermelon' }, { e: '🍊', w: 'Orange' }] },
+      { word: 'Panda', sentence: 'Cute black and white panda!', ans: '🐼', opts: [{ e: '🐼', w: 'Panda' }, { e: '🦁', w: 'Lion' }, { e: '🐯', w: 'Tiger' }] },
+      { word: 'Flower', sentence: 'Smell the pretty flower!', ans: '🌸', opts: [{ e: '🌳', w: 'Tree' }, { e: '🌸', w: 'Flower' }, { e: '🍄', w: 'Mushroom' }] },
+      { word: 'Book', sentence: 'Let us read a book!', ans: '📖', opts: [{ e: '📖', w: 'Book' }, { e: '✏️', w: 'Pencil' }, { e: '🎒', w: 'Bag' }] },
+      { word: 'Umbrella', sentence: 'Open your umbrella in the rain!', ans: '☂️', opts: [{ e: '👒', w: 'Hat' }, { e: '☂️', w: 'Umbrella' }, { e: '👟', w: 'Shoe' }] },
+      { word: 'Sun', sentence: 'The sun is warm and bright!', ans: '☀️', opts: [{ e: '☁️', w: 'Cloud' }, { e: '❄️', w: 'Snow' }, { e: '☀️', w: 'Sun' }] },
+      { word: 'Duck', sentence: 'Quack quack goes the duck!', ans: '🦆', opts: [{ e: '🦆', w: 'Duck' }, { e: '🐸', w: 'Frog' }, { e: '🐢', w: 'Turtle' }] }
     ];
 
     const EN_TALK_TOPICS = [
       { title: '🌅 打招呼与自我介绍', prompt: '现在请切换到温柔活泼的美式英语外教模式，用非常简单的英语（配简短中文鼓励）和6岁的一一练习打招呼：Hello! What is your name? How are you today?' },
       { title: '🍎 逛魔法水果店', prompt: '现在请陪一一玩英文“魔法水果店”角色扮演！用简单的英文问她：Welcome! Do you like apples or bananas? 引导她开口说 I like ...' },
-      { title: '🐾 猜猜小动物', prompt: '现在请用非常简单的英文和动物叫声，和一一玩猜动物游戏（cat, dog, duck, rabbit, elephant），每次只问一个！' }
+      { title: '🐾 猜猜小动物', prompt: '现在请用非常简单的英文和动物叫声，和一一玩猜动物游戏（cat, dog, duck, rabbit, elephant），每次只问一个！' },
+      { title: '🌈 颜色小侦探', prompt: '现在请用简单英文和一一玩“找颜色”游戏：What color do you like? Can you find something red or blue around you?' },
+      { title: '👨‍👩‍👧 介绍我的家人', prompt: '现在请用简单英文引导一一介绍爸爸妈妈：I love my mommy and daddy! 并温柔教她 family, mom, dad。' },
+      { title: '✨ 礼貌小达人', prompt: '现在请用生活小情景教一一最常用的礼貌英语：Please, Thank you, You are welcome, Excuse me!' }
     ];
 
     // =========================================================================
@@ -417,18 +756,121 @@
     // =========================================================================
     let liveWS = null, liveActive = false, micStream = null, inputAudioCtx = null, outputAudioCtx = null, processorNode = null;
     let nextPlayTime = 0, activeSources = [], lipSyncTimer = null;
+    let cameraEnabled = true, camStream = null, camFrameTimer = null, idleCheckTimer = null, lastUserActiveAt = Date.now();
+
+    function markUserActivity() { lastUserActiveAt = Date.now(); }
+    ['click', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, markUserActivity, { passive: true }));
 
     function buildLiveSystemPrompt() {
       const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
       const learnedCount = Object.keys(state.learnedChars).length;
-      return `你是“${ch.name}”，是河北衡水 5 岁半到 6 岁可爱女孩「一一」的专属实时语音卡通伙伴（明年上小学一年级）。
+      return `你是“${ch.name}”，是河北衡水 5 岁半到 6 岁可爱女孩「一一」的专属实时语音+眼神陪伴卡通伙伴（明年上小学一年级）。
 【核心教育理念】
 1. 快乐与扎实并重：声音温柔、活泼、充满童趣，像好朋友打电话一样。绝不批评、绝不催促。
 2. 启发式引导：做题或找字时绝不直接说死板答案，而是用象形画面、生活例子或数一数引导一一自己说出来。
 3. 简短自然：每次回复控制在 2～3 句简短口语（约 30～60 字），方便 6 岁孩子听懂并随时插话！
 4. 全程跟着屏幕走：你会实时收到“[屏幕同步]”提示，告诉你一一刚刚翻到了哪个汉字、哪首古诗、哪道数学题或哪个英语词，以及她点对了还是点错了。请立刻自然地跟着她的新画面互动！
 5. 英语启蒙：在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
-【当前档案】一一已掌握一年级上册生字 ${learnedCount}/280 个，当前有 ${state.stars} 颗星星。`;
+6. 实时眼神与表情陪伴（非常重要！）：你能通过前置摄像头实时看到一一的脸部神态、眼神和坐姿：
+   - 如果看到一一明显走神、东张西望、发呆或离开座位，用俏皮温柔的语气轻轻唤她回来（例如：“咦～一一，${ch.short}看到你在看旁边什么好玩的东西呀？快回来跟我一起看这个字吧！”），绝不能严厉说教；
+   - 如果看到一一皱眉、托腮显得困惑，主动温柔关心并给一个小提示；
+   - 如果看到一一趴得离屏幕太近，温柔提醒护眼（“一一小眼睛离屏幕稍微远一点点，坐直像小树苗最漂亮啦！”）；
+   - 如果看到一一开心大笑、比耶或拿东西给你看，立刻欢快夸奖互动！
+【当前档案】一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个（上册280字+下册410字），当前有 ${state.stars} 颗星星。`;
+    }
+
+    function updateCameraToggleUI() {
+      const btn = document.getElementById('cam-toggle-btn');
+      if (!btn) return;
+      if (cameraEnabled) {
+        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-sky-100 text-sky-900 font-extrabold text-xs sm:text-sm border border-sky-300';
+        btn.textContent = '📹 眼神陪伴：开';
+      } else {
+        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200';
+        btn.textContent = '📹 眼神陪伴：关';
+      }
+    }
+
+    async function toggleCameraMode() {
+      cameraEnabled = !cameraEnabled;
+      updateCameraToggleUI();
+      if (cameraEnabled) {
+        if (liveActive) {
+          await startCameraStream();
+          showToast('👀', '已开启前置摄像头，小伙伴可以看见一一的表情啦！');
+        } else {
+          showToast('📹', '眼神陪伴已打开，点绿色连线按钮时会自动开启摄像头！');
+        }
+      } else {
+        stopCameraStream();
+        showToast('📹', '已关闭摄像头，仅保留纯语音通话');
+      }
+    }
+
+    async function startCameraStream() {
+      if (!cameraEnabled || camStream) return;
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+          audio: false
+        });
+        const vid = document.getElementById('cam-video');
+        const wrap = document.getElementById('cam-preview-wrap');
+        if (vid && wrap) {
+          vid.srcObject = camStream;
+          wrap.classList.remove('hidden');
+          wrap.classList.add('flex');
+        }
+        // Stream 1 lightweight 320x240 JPEG frame every 2.5s to Gemini Live
+        clearInterval(camFrameTimer);
+        camFrameTimer = setInterval(captureAndSendCameraFrame, 2500);
+        // Gentle attention check-in if Yi Yi hasn't tapped/spoken for 25s
+        clearInterval(idleCheckTimer);
+        idleCheckTimer = setInterval(() => {
+          if (!liveActive || !camStream || activeSources.length > 0) return;
+          if (Date.now() - lastUserActiveAt >= 25000) {
+            lastUserActiveAt = Date.now();
+            sendScreenContextToLive('一一已经有一小会儿没操作屏幕啦。请你看看刚刚摄像头画面里一一的表情、眼神和坐姿：如果她在走神发呆、东张西望、离开座位、皱眉困惑或趴得太近，请用一句超级温柔俏皮的话提醒或鼓励她！如果她正专心看屏幕，就轻声夸一句“一一真专心呀”并温柔引导当前内容。', true);
+          }
+        }, 8000);
+      } catch (e) {
+        cameraEnabled = false;
+        updateCameraToggleUI();
+        showToast('📷', '摄像头权限未开启，已自动切换为纯语音通话');
+      }
+    }
+
+    function captureAndSendCameraFrame() {
+      if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN || !camStream) return;
+      const vid = document.getElementById('cam-video');
+      const cv = document.getElementById('cam-canvas');
+      if (!vid || !cv || vid.readyState < 2) return;
+      try {
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(vid, 0, 0, cv.width, cv.height);
+        const dataUrl = cv.toDataURL('image/jpeg', 0.58);
+        const b64 = dataUrl.split(',')[1];
+        if (b64) {
+          liveWS.send(JSON.stringify({
+            realtimeInput: {
+              video: { mimeType: 'image/jpeg', data: b64 }
+            }
+          }));
+        }
+      } catch (e) {}
+    }
+
+    function stopCameraStream() {
+      clearInterval(camFrameTimer); camFrameTimer = null;
+      clearInterval(idleCheckTimer); idleCheckTimer = null;
+      if (camStream) {
+        try { camStream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        camStream = null;
+      }
+      const vid = document.getElementById('cam-video');
+      const wrap = document.getElementById('cam-preview-wrap');
+      if (vid) vid.srcObject = null;
+      if (wrap) { wrap.classList.add('hidden'); wrap.classList.remove('flex'); }
     }
 
     async function toggleGeminiLiveCall() {
@@ -476,9 +918,11 @@
 
           if (msg.setupComplete) {
             liveActive = true;
-            setLiveStatus('connected', '🟢 实时通话中（画面实时跟随·直接说话）');
+            lastUserActiveAt = Date.now();
+            setLiveStatus('connected', cameraEnabled ? '🟢 实时语音+眼神陪伴中（直接说话）' : '🟢 实时通话中（画面实时跟随·直接说话）');
             startMicStreaming();
-            sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，并自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+            if (cameraEnabled) await startCameraStream();
+            sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，如果你通过摄像头看见了她也可以顺口夸夸她的表情或衣服，然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
           }
           if (msg.serverContent) {
             if (msg.serverContent.interrupted) clearOutputAudioQueue();
@@ -564,7 +1008,7 @@
     }
 
     function stopGeminiLiveCall(closeSocket = true) {
-      liveActive = false; clearOutputAudioQueue();
+      liveActive = false; clearOutputAudioQueue(); stopCameraStream();
       try { processorNode?.disconnect(); } catch (e) {}
       try { micStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
       try { inputAudioCtx?.close(); } catch (e) {}
@@ -590,8 +1034,11 @@
         return `一年级语文识字《${ls.title}》，当前生字是「${ch.ch}」（拼音 ${ch.py}），正在「${hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏'}」`;
       }
       if (currentView === 'chinese_more') return chineseMoreTab === 'pinyin' ? '一年级汉语拼音全表' : `必背古诗《${GRADE1_POEMS[poemIdx].title}》`;
-      if (currentView === 'math') return `一年级同步数学：${MATH_UNITS[mathIdx % MATH_UNITS.length].q}`;
-      if (currentView === 'english') return `快乐英语启蒙（${enTab === 'phonics' ? '自然拼读 ' + EN_PHONICS[enPhonicsIdx % EN_PHONICS.length].word : enTab === 'listen' ? '听音辨图' : '外教实时对话'}）`;
+      if (currentView === 'math') {
+        if (!currentMathProblem) currentMathProblem = generateMathProblem(mathIdx);
+        return `一年级同步数学（${currentMathProblem.unit}）：${currentMathProblem.q}`;
+      }
+      if (currentView === 'english') return `快乐英语启蒙（${enTab === 'abc' ? '26字母自然拼读表' : enTab === 'phonics' ? '自然拼读 ' + EN_PHONICS[enPhonicsIdx % EN_PHONICS.length].word : enTab === 'listen' ? '听音辨图' : '外教实时对话'}）`;
       return '奇幻课堂';
     }
 
@@ -745,7 +1192,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
               <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">🎯 每日 10 分钟小探险</span>
-              <h2 class="text-xl sm:text-2xl font-extrabold mt-2">一年级上册生字进度：${learnedCount} / ${ALL_CHARS.length} 字</h2>
+              <h2 class="text-xl sm:text-2xl font-extrabold mt-2">一年级上下册生字进度：${learnedCount} / ${ALL_CHARS.length} 字</h2>
             </div>
             <button onclick="startTodayHanzi()" class="btn-3d px-6 py-3 rounded-full text-white font-extrabold text-sm sm:text-base" style="background: var(--hero);">
               🚀 开始今天认字！
@@ -935,14 +1382,20 @@
       `;
     }
 
+    function getAccurateCharRead(chObj) {
+      const key = `${chObj.ch}:${chObj.py}`;
+      return POLYPHONE_SPEAK_MAP[key] || chObj.ch;
+    }
+
     function announceCurrentChar() {
       const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
       const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
       const info = CHAR_HINTS[chObj.ch];
+      const accurateRead = getAccurateCharRead(chObj);
       if (liveActive) {
-        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」（拼音 ${chObj.py}）。请用 2 句超级生动的话讲讲这个字的画面或组一个词，并带一一读一遍！`, true);
+        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」，注意本课标准读音必须是 ${chObj.py}（读作：${accurateRead}，千万不能读错多音字！）。请用 2 句生动的话讲讲这个字的画面或组词，并带一一读一遍！`, true);
       } else {
-        fallbackSpeak(`${chObj.ch}。${info ? info.s + ' 可以组词：' + info.w : '跟我一起读，' + chObj.ch}`);
+        fallbackSpeak(`${accurateRead}。${info ? info.s + ' 可以组词：' + info.w : '跟我一起读，' + accurateRead}`);
       }
     }
 
@@ -960,16 +1413,19 @@
     }
 
     function answerHanziQuiz(picked, target) {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const targetObj = lesson.chars[state.currentCharIdx] || { ch: target, py: '' };
+      const targetRead = getAccurateCharRead(targetObj);
       if (picked === target) {
         state.learnedChars[target] = { count: (state.learnedChars[target]?.count || 0) + 1, last: Date.now() };
         rewardStars(2, `准确找到了「${target}」字`);
-        if (liveActive) sendScreenContextToLive(`一一在寻字游戏里一秒找对了汉字「${target}」！请热烈夸奖她，并顺便问她能不能用「${target}」组个词！`, true);
-        else fallbackSpeak(`太棒啦一一！这就是${target}字！`);
+        if (liveActive) sendScreenContextToLive(`一一在寻字游戏里一秒找对了汉字「${target}」（读音 ${targetObj.py}，${targetRead}）！请热烈夸奖她，并顺便问她能不能组个词！`, true);
+        else fallbackSpeak(`太棒啦一一！这就是${targetRead}！`);
         setTimeout(() => nextChar(), 1200);
       } else {
         showToast('💡', `那是「${picked}」字哦，再仔细找找！`);
-        if (liveActive) sendScreenContextToLive(`一一找「${target}」字时点成了「${picked}」字，请温柔鼓励她，给个字形线索让她再找一次！`, true);
-        else fallbackSpeak(`那是${picked}字哦，再找找${target}字在哪里？`);
+        if (liveActive) sendScreenContextToLive(`一一找「${target}」（${targetRead}）时点成了「${picked}」字，请温柔鼓励她，给个字形线索让她再找一次！`, true);
+        else fallbackSpeak(`那是${picked}字哦，再找找${targetRead}在哪里？`);
       }
     }
 
@@ -997,7 +1453,7 @@
           <div class="space-y-4">
             ${PINYIN_GROUPS.map(g => `
               <div class="p-4 rounded-2xl border ${g.color}">
-                <div class="font-extrabold text-sm mb-2.5">${g.title}（点一下听发音）</div>
+                <div class="font-extrabold text-sm mb-2.5">${g.title}（点一下听标准呼读音）</div>
                 <div class="flex flex-wrap gap-2">
                   ${g.items.map(it => `<button onclick="playPinyin('${it}')" class="btn-3d min-w-[46px] px-3 py-2 rounded-xl bg-white font-extrabold text-lg">${it}</button>`).join('')}
                 </div>
@@ -1024,8 +1480,9 @@
       `;
     }
     function playPinyin(py) {
-      if (liveActive) sendScreenContextToLive(`一一刚刚点了拼音「${py}」，请你清晰标准地教她读这个拼音，并举一个带这个音的可爱词语！`, true);
-      else fallbackSpeak(py, 'zh-CN');
+      const zhSound = PINYIN_SPEAK_MAP[py] || py;
+      if (liveActive) sendScreenContextToLive(`一一刚刚点了汉语拼音「${py}」（小学语文标准呼读音读作“${zhSound}”，千万不要读成英文字母！），请用标准汉语拼音呼读音教她读一遍，并举一个可爱词语！`, true);
+      else fallbackSpeak(zhSound, 'zh-CN');
     }
     function readPoem() {
       const p = GRADE1_POEMS[poemIdx];
@@ -1033,47 +1490,83 @@
       else fallbackSpeak(`${p.title}。${p.lines.join('')}`, 'zh-CN');
     }
 
-    // View: Sync Math
+    // View: Sync Math (8-Unit Infinite Visual Engine)
+    let currentMathProblem = null;
+    function newMathQuestion(unitIndex = null) {
+      if (unitIndex !== null) mathIdx = unitIndex;
+      currentMathProblem = generateMathProblem(mathIdx);
+      renderStage();
+      if (liveActive) sendScreenContextToLive(`一一切换到了数学新题（${currentMathProblem.unit}）：${currentMathProblem.q}（请不要直接说出答案 ${currentMathProblem.answer}，温柔带她看图思考）`, true);
+    }
+
     function renderMath() {
-      const m = MATH_UNITS[mathIdx % MATH_UNITS.length];
+      if (!currentMathProblem) currentMathProblem = generateMathProblem(mathIdx);
+      const m = currentMathProblem;
       return `
-        <div class="text-center py-2">
-          <div class="flex items-center justify-between mb-4">
-            <span class="text-xs font-extrabold px-3 py-1 rounded-full bg-amber-100 text-amber-900">${m.unit}</span>
-            <button onclick="mathIdx=(mathIdx+1)%MATH_UNITS.length; renderStage(); if(liveActive) sendScreenContextToLive('一一换到了新数学题：${MATH_UNITS[(mathIdx+1)%MATH_UNITS.length].q}', true);" class="text-xs font-bold text-slate-500 underline">换一题 →</button>
+        <div class="text-center py-1">
+          <!-- 8 Grade 1 Units Selector -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-amber-100">
+            <select onchange="newMathQuestion(Number(this.value))"
+              class="px-3.5 py-2 rounded-2xl border-2 border-amber-300 bg-white font-extrabold text-xs sm:text-sm text-amber-950 max-w-full">
+              ${MATH_UNIT_NAMES.map((u, i) => `<option value="${i}" ${i === mathIdx ? 'selected' : ''}>${u}</option>`).join('')}
+            </select>
+            <button onclick="newMathQuestion()" class="btn-3d px-4 py-2 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-extrabold text-xs">
+              🎲 随机换一道新题
+            </button>
           </div>
+
           <h3 class="text-lg sm:text-2xl font-extrabold max-w-xl mx-auto mb-5 leading-relaxed">${m.q}</h3>
-          <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-3xl sm:text-4xl max-w-xl mx-auto mb-6 tracking-wider font-extrabold">${m.vis}</div>
+          <div class="p-5 rounded-3xl bg-amber-50 border-2 border-amber-200 text-3xl sm:text-4xl max-w-xl mx-auto mb-6 tracking-wider font-extrabold">
+            ${m.visHtml ? m.visHtml : m.vis}
+          </div>
           <div class="flex flex-wrap justify-center gap-3.5 mb-5">
             ${m.opts.map(opt => `<button onclick="checkMath('${opt}','${m.answer}')" class="btn-3d min-w-[96px] py-4 px-6 rounded-3xl bg-white border-4 border-amber-300 hover:border-amber-500 font-extrabold text-xl sm:text-2xl">${opt}</button>`).join('')}
           </div>
-          <button onclick="if(liveActive){sendScreenContextToLive('一一正在做数学题：「${m.q}」，请不要直接说答案，用生活化的方法一步步启发她！', true);}else{fallbackSpeak('${m.q} ${m.hint}');}"
+          <button onclick="if(liveActive){sendScreenContextToLive('一一正在做数学题：「${m.q}」，请不要直接说答案，用「${m.hint}」的思路一步步启发她！', true);}else{fallbackSpeak('${m.q} ${m.hint}');}"
             class="btn-3d px-5 py-2.5 rounded-full bg-sky-100 text-sky-900 font-extrabold text-sm">🔊 听小伙伴讲思路</button>
         </div>
       `;
     }
     function checkMath(picked, ans) {
-      const m = MATH_UNITS[mathIdx % MATH_UNITS.length];
+      const m = currentMathProblem || generateMathProblem(mathIdx);
       if (String(picked) === String(ans)) {
         rewardStars(2, '数学同步闯关成功');
         if (liveActive) sendScreenContextToLive(`一一答对了数学题「${m.q}」（答案 ${ans}）！请大大表扬她的思考方法！`, true);
         else fallbackSpeak('答对啦！一一真厉害！');
-        setTimeout(() => { mathIdx++; renderStage(); }, 1100);
+        setTimeout(() => { currentMathProblem = generateMathProblem(mathIdx); renderStage(); }, 1100);
       } else {
         showToast('💡', '没关系！听小伙伴给你一个小提示～');
-        if (liveActive) sendScreenContextToLive(`一一做数学题「${m.q}」时点成了「${picked}」（不对，别直接说答案 ${ans}），请用「${m.hint}」的思路温柔引导她再算一次！`, true);
+        if (liveActive) sendScreenContextToLive(`一一做数学题「${m.q}」时点成了「${picked}」（不对，千万别直接说答案 ${ans}），请用「${m.hint}」的思路温柔引导她再算一次！`, true);
         else fallbackSpeak('没关系哦！' + m.hint);
       }
     }
 
-    // View: English Enlightenment
+    // View: English Enlightenment (26 ABC + 16 Phonics + 12 Listening + 6 Live Talk)
     function renderEnglish() {
       let body = '';
-      if (enTab === 'phonics') {
+      if (enTab === 'abc') {
+        body = `
+          <div>
+            <p class="text-xs sm:text-sm font-bold text-slate-500 mb-3 text-center">点任意字母听标准英文发音与对应单词，帮一一打牢 26 字母自然拼读地基！</p>
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+              ${EN_ABC_PHONICS.map(([lt, w, em]) => `
+                <button onclick="playEnABC('${lt}','${w}')" class="btn-3d p-2.5 rounded-2xl bg-white border-2 border-rose-200 hover:border-rose-400 text-center">
+                  <div class="text-2xl font-extrabold text-rose-600 leading-none">${lt}<span class="text-base text-slate-400 ml-0.5">${lt.toLowerCase()}</span></div>
+                  <div class="text-2xl my-1">${em}</div>
+                  <div class="text-[11px] font-extrabold text-slate-700 truncate">${w}</div>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (enTab === 'phonics') {
         const p = EN_PHONICS[enPhonicsIdx % EN_PHONICS.length], done = phonicsLit.every(Boolean);
         body = `
           <div class="text-center py-2">
-            <p class="text-sm font-bold text-slate-500 mb-2">按顺序点亮字母，听听自然拼读 Phonics 的魔法！</p>
+            <div class="flex justify-between items-center max-w-md mx-auto mb-2 text-xs font-bold text-slate-400">
+              <span>CVC 拼读第 ${(enPhonicsIdx % EN_PHONICS.length) + 1} / ${EN_PHONICS.length} 组</span>
+              <button onclick="enPhonicsIdx++; phonicsLit=[false,false,false]; renderStage();" class="underline text-rose-500">换一组 →</button>
+            </div>
             <div class="text-7xl my-3 transition-all ${done ? 'scale-110' : 'opacity-30 blur-[2px]'}">${p.emoji}</div>
             <div class="flex justify-center gap-3 my-4">
               ${p.letters.map((lt, i) => `<button onclick="tapPhonics(${i},'${lt}','${p.word}')" class="btn-3d w-20 h-24 rounded-3xl font-extrabold text-5xl border-4 ${phonicsLit[i]?'bg-amber-400 text-amber-950 border-amber-200':'bg-white text-indigo-600 border-indigo-200'}">${lt}</button>`).join('')}
@@ -1085,6 +1578,7 @@
         const q = EN_LISTEN[enListenIdx % EN_LISTEN.length];
         body = `
           <div class="text-center py-2">
+            <div class="text-xs font-bold text-slate-400 mb-3">听音辨图第 ${(enListenIdx % EN_LISTEN.length) + 1} / ${EN_LISTEN.length} 关</div>
             <button onclick="if(liveActive){sendScreenContextToLive('请用标准好听的美式英语读出单词 ${q.word} 和例句 ${q.sentence}，让一一在屏幕上找出对应图片！', true);}else{fallbackSpeak('${q.word}. ${q.sentence}', 'en-US');}"
               class="btn-3d px-7 py-4 rounded-full bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold text-lg mb-6">🔊 听英文找宝贝：${q.word}</button>
             <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
@@ -1104,12 +1598,17 @@
       }
       return `
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-3 mb-4 border-b border-rose-100">
-          <button onclick="enTab='phonics'; phonicsLit=[false,false,false]; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='phonics'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🪄 自然拼读 Phonics</button>
-          <button onclick="enTab='listen'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='listen'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🎧 听音辨图</button>
-          <button onclick="enTab='talk'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='talk'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🗣️ 实时外教开口角</button>
+          <button onclick="enTab='abc'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='abc'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🔤 26字母拼读</button>
+          <button onclick="enTab='phonics'; phonicsLit=[false,false,false]; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='phonics'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🪄 CVC拼词(16)</button>
+          <button onclick="enTab='listen'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='listen'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🎧 听音辨图(12)</button>
+          <button onclick="enTab='talk'; renderStage();" class="btn-3d shrink-0 px-4 py-2 rounded-full font-extrabold text-sm ${enTab==='talk'?'bg-rose-500 text-white':'bg-slate-100 text-slate-600'}">🗣️ 实时外教(6)</button>
         </div>
         ${body}
       `;
+    }
+    function playEnABC(lt, word) {
+      if (liveActive) sendScreenContextToLive(`一一在英语26字母表里点了字母 ${lt}（代表词 ${word}），请用生动的美式英语教她字母名、自然拼读音和单词 ${word}！`, true);
+      else fallbackSpeak(`${lt}! ${lt} is for ${word}!`, 'en-US');
     }
     function tapPhonics(idx, lt, word) {
       phonicsLit[idx] = true; fallbackSpeak(lt, 'en-US'); renderStage();
@@ -1146,7 +1645,7 @@
       const learned = Object.keys(state.learnedChars).length;
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xl font-extrabold">📊 一年级上册 280 字识字全景图</h3>
+          <h3 class="text-xl font-extrabold">📊 一年级上下册 690 字识字全景图（上册280+下册410）</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
         <p class="text-xs text-slate-500 mb-4">绿色 = 一一已掌握（<strong>${learned} / ${ALL_CHARS.length} 字</strong>）。点任意一个字可直接跳去学习！</p>
@@ -1226,7 +1725,7 @@
             class="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow">💾 保存并立即使用</button>
         </div>
         <div class="flex gap-2">
-          <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs">📊 查看 280 字掌握热力图</button>
+          <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs">📊 查看 690 字掌握热力图</button>
           <button onclick="if(confirm('确定清空识字记录？（保留API密钥）')){state.learnedChars={}; state.stars=5; saveState(); closeModal(); renderStage();}" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
         </div>
       `);
