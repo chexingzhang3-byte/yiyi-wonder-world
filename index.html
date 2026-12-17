@@ -133,8 +133,8 @@
               <span id="live-call-text">连线露露小老师（免按键实时说）</span>
             </button>
             <button id="cam-toggle-btn" onclick="toggleCameraMode()"
-              class="btn-3d px-3.5 py-3 rounded-full bg-sky-100 text-sky-900 font-extrabold text-xs sm:text-sm border border-sky-300">
-              📹 眼神陪伴：开
+              class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
+              📹 眼神陪伴：关
             </button>
             <button onclick="openVoiceConfig()" class="btn-3d px-3.5 py-3 rounded-full bg-purple-100 text-purple-900 font-extrabold text-xs sm:text-sm border border-purple-200">
               🎙️ 换声线
@@ -150,7 +150,7 @@
           </div>
           <span class="text-[10px] font-bold text-slate-400">仅实时陪伴·不录像</span>
         </div>
-        <canvas id="cam-canvas" width="320" height="240" class="hidden"></canvas>
+        <canvas id="cam-canvas" width="240" height="180" class="hidden"></canvas>
       </div>
     </section>
 
@@ -666,10 +666,49 @@
     };
 
     const GEMINI_LIVE_MODELS = [
-      { id: 'gemini-2.5-flash-native-audio-preview-12-2025', label: 'Gemini 2.5 Flash Live（推荐 · 稳定低延迟）' },
-      { id: 'gemini-3.1-flash-live-preview', label: 'Gemini 3.1 Flash Live（最新极速实时音）' },
-      { id: 'gemini-4-live', label: 'Gemini 4 Live（旗舰多模态实时音）' }
+      { id: 'gemini-live-1', label: 'Gemini Live 1（正式稳定版 · 推荐防断连）' },
+      { id: 'gemini-3.8-live', label: 'Gemini 3.8 Live（旗舰超自然实时音）' },
+      { id: 'gemini-2.5-flash-native-audio-preview-09-2025', label: 'Gemini 2.5 Flash Live 09版（经典稳健备选）' },
+      { id: 'gemini-3.1-flash-live-preview', label: 'Gemini 3.1 Flash Live（极速预览版）' }
     ];
+
+    const DOMESTIC_PROVIDERS = {
+      zhipu: {
+        name: '智谱清言 GLM（免费高速 · 强烈推荐）',
+        baseUrl: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
+        model: 'glm-4-flash',
+        visionModel: 'glm-4v-flash',
+        tip: '国内免外网秒连！去 bigmodel.cn 手机号注册即可免费领 API Key；想开摄像头看一一表情，把模型改成 glm-4v-flash 也免费哦！'
+      },
+      qwen: {
+        name: '阿里云通义千问 Qwen（大厂极速稳定）',
+        baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
+        model: 'qwen-plus',
+        visionModel: 'qwen-vl-plus',
+        tip: '国内直连超稳！去 bailian.console.aliyun.com（阿里云百炼）领免费新手额度即可使用；视觉可改填 qwen-vl-plus。'
+      },
+      deepseek: {
+        name: 'DeepSeek 深度求索（聪明实惠）',
+        baseUrl: 'https://api.deepseek.com/v1/chat/completions',
+        model: 'deepseek-chat',
+        visionModel: '',
+        tip: '去 platform.deepseek.com 申请 API Key，文字启发引导极佳（不支持摄像头画面）。'
+      },
+      doubao: {
+        name: '豆包 / 火山方舟（字节跳动）',
+        baseUrl: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+        model: 'doubao-1-5-pro-32k-250115',
+        visionModel: '',
+        tip: '去 console.volcengine.com/ark 获取 API Key，模型栏填模型ID或您创建的 Endpoint ID。'
+      },
+      custom: {
+        name: '自定义国内 / OpenAI 兼容接口',
+        baseUrl: '',
+        model: '',
+        visionModel: '',
+        tip: '支持任意兼容 OpenAI /v1/chat/completions 格式的国内中转或大模型接口。'
+      }
+    };
 
     const GEMINI_VOICES = [
       { id: 'Leda', label: '🧚 Leda · 甜美温柔小仙女（推荐）' },
@@ -718,6 +757,12 @@
         const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('yiyi_wonder_world_v2');
         if (raw) {
           const p = JSON.parse(raw);
+          let savedModel = p.liveModel || GEMINI_LIVE_MODELS[0].id;
+          // Auto-upgrade unstable preview model to GA gemini-live-1
+          if (savedModel === 'gemini-2.5-flash-native-audio-preview-12-2025' || savedModel === 'gemini-4-live') {
+            savedModel = GEMINI_LIVE_MODELS[0].id;
+          }
+          const prov = DOMESTIC_PROVIDERS[p.domesticProvider] ? p.domesticProvider : 'zhipu';
           return {
             theme: p.theme || 'forest',
             stars: p.stars ?? 5,
@@ -725,12 +770,22 @@
             currentLessonIdx: p.currentLessonIdx || 0,
             currentCharIdx: p.currentCharIdx || 0,
             apiKey: p.apiKey || p.aiConfig?.apiKey || '',
-            liveModel: p.liveModel || GEMINI_LIVE_MODELS[0].id,
-            voiceName: p.voiceName || p.voiceConfig?.geminiVoice || 'Leda'
+            liveModel: savedModel,
+            voiceName: p.voiceName || p.voiceConfig?.geminiVoice || 'Leda',
+            aiEngine: p.aiEngine || (p.domesticKey ? 'domestic' : 'gemini_live'),
+            domesticProvider: prov,
+            domesticKey: p.domesticKey || '',
+            domesticModel: p.domesticModel || DOMESTIC_PROVIDERS[prov].model,
+            domesticBaseUrl: p.domesticBaseUrl || DOMESTIC_PROVIDERS[prov].baseUrl
           };
         }
       } catch (e) {}
-      return { theme: 'forest', stars: 5, learnedChars: {}, currentLessonIdx: 0, currentCharIdx: 0, apiKey: '', liveModel: GEMINI_LIVE_MODELS[0].id, voiceName: 'Leda' };
+      return {
+        theme: 'forest', stars: 5, learnedChars: {}, currentLessonIdx: 0, currentCharIdx: 0,
+        apiKey: '', liveModel: GEMINI_LIVE_MODELS[0].id, voiceName: 'Leda',
+        aiEngine: 'domestic', domesticProvider: 'zhipu', domesticKey: '',
+        domesticModel: DOMESTIC_PROVIDERS.zhipu.model, domesticBaseUrl: DOMESTIC_PROVIDERS.zhipu.baseUrl
+      };
     }
 
     let state = loadState();
@@ -752,11 +807,17 @@
     }
 
     // =========================================================================
-    // 4. REAL Gemini Multimodal Live API (Full-Duplex + Always-Synced Screen!)
+    // 4. Dual Voice Engine: Gemini Live (Auto-Reconnect + Anti-Lag) & 国内直连免外网
     // =========================================================================
-    let liveWS = null, liveActive = false, micStream = null, inputAudioCtx = null, outputAudioCtx = null, processorNode = null;
+    let liveWS = null, liveActive = false, activeEngineMode = null;
+    let micStream = null, inputAudioCtx = null, outputAudioCtx = null, processorNode = null;
     let nextPlayTime = 0, activeSources = [], lipSyncTimer = null;
-    let cameraEnabled = true, camStream = null, camFrameTimer = null, idleCheckTimer = null, lastUserActiveAt = Date.now();
+    let manualHangup = false, liveReconnectAttempts = 0, liveReconnectTimer = null;
+    let cameraEnabled = false, camStream = null, camFrameTimer = null, idleCheckTimer = null, lastUserActiveAt = Date.now();
+
+    // Domestic Hands-Free Voice Loop State
+    let domesticRec = null, domesticHistory = [], domesticBusy = false, isDomesticSpeaking = false;
+    let domesticLipInterval = null, lastDomesticContextAt = 0;
 
     function markUserActivity() { lastUserActiveAt = Date.now(); }
     ['click', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, markUserActivity, { passive: true }));
@@ -768,13 +829,13 @@
 【核心教育理念】
 1. 快乐与扎实并重：声音温柔、活泼、充满童趣，像好朋友打电话一样。绝不批评、绝不催促。
 2. 启发式引导：做题或找字时绝不直接说死板答案，而是用象形画面、生活例子或数一数引导一一自己说出来。
-3. 简短自然：每次回复控制在 2～3 句简短口语（约 30～60 字），方便 6 岁孩子听懂并随时插话！
+3. 简短自然：每次回复控制在 2～3 句简短口语（约 25～55 字），不要用星号、表情符号或列表排版，方便直接朗读和让 6 岁孩子随时插话！
 4. 全程跟着屏幕走：你会实时收到“[屏幕同步]”提示，告诉你一一刚刚翻到了哪个汉字、哪首古诗、哪道数学题或哪个英语词，以及她点对了还是点错了。请立刻自然地跟着她的新画面互动！
 5. 英语启蒙：在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
-6. 实时眼神与表情陪伴（非常重要！）：你能通过前置摄像头实时看到一一的脸部神态、眼神和坐姿：
+6. 实时眼神与表情陪伴：当你收到前置摄像头画面时，能看到一一的脸部神态、眼神和坐姿：
    - 如果看到一一明显走神、东张西望、发呆或离开座位，用俏皮温柔的语气轻轻唤她回来（例如：“咦～一一，${ch.short}看到你在看旁边什么好玩的东西呀？快回来跟我一起看这个字吧！”），绝不能严厉说教；
    - 如果看到一一皱眉、托腮显得困惑，主动温柔关心并给一个小提示；
-   - 如果看到一一趴得离屏幕太近，温柔提醒护眼（“一一小眼睛离屏幕稍微远一点点，坐直像小树苗最漂亮啦！”）；
+   - 如果看到一一趴得离屏幕太近，温柔提醒护眼；
    - 如果看到一一开心大笑、比耶或拿东西给你看，立刻欢快夸奖互动！
 【当前档案】一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个（上册280字+下册410字），当前有 ${state.stars} 颗星星。`;
     }
@@ -797,21 +858,34 @@
       if (cameraEnabled) {
         if (liveActive) {
           await startCameraStream();
-          showToast('👀', '已开启前置摄像头，小伙伴可以看见一一的表情啦！');
+          showToast('👀', '已开启前置摄像头（低流量模式），小伙伴可以看见一一啦！');
         } else {
           showToast('📹', '眼神陪伴已打开，点绿色连线按钮时会自动开启摄像头！');
         }
       } else {
         stopCameraStream();
-        showToast('📹', '已关闭摄像头，仅保留纯语音通话');
+        showToast('📹', '已关闭摄像头，纯语音通话更省流不卡顿！');
       }
+    }
+
+    function captureCameraBase64() {
+      if (!camStream) return null;
+      const vid = document.getElementById('cam-video');
+      const cv = document.getElementById('cam-canvas');
+      if (!vid || !cv || vid.readyState < 2) return null;
+      try {
+        const ctx = cv.getContext('2d');
+        ctx.drawImage(vid, 0, 0, cv.width, cv.height);
+        const dataUrl = cv.toDataURL('image/jpeg', 0.42);
+        return dataUrl.split(',')[1] || null;
+      } catch (e) { return null; }
     }
 
     async function startCameraStream() {
       if (!cameraEnabled || camStream) return;
       try {
         camStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'user', width: { ideal: 320 }, height: { ideal: 240 } },
+          video: { facingMode: 'user', width: { ideal: 240 }, height: { ideal: 180 } },
           audio: false
         });
         const vid = document.getElementById('cam-video');
@@ -821,18 +895,20 @@
           wrap.classList.remove('hidden');
           wrap.classList.add('flex');
         }
-        // Stream 1 lightweight 320x240 JPEG frame every 2.5s to Gemini Live
+        // Lightweight 240x180 JPEG frame every 5s for Gemini Live (prevents proxy lag)
         clearInterval(camFrameTimer);
-        camFrameTimer = setInterval(captureAndSendCameraFrame, 2500);
-        // Gentle attention check-in if Yi Yi hasn't tapped/spoken for 25s
+        if (activeEngineMode === 'gemini_live') {
+          camFrameTimer = setInterval(captureAndSendCameraFrame, 5000);
+        }
+        // Gentle attention check-in if Yi Yi hasn't tapped/spoken for 28s
         clearInterval(idleCheckTimer);
         idleCheckTimer = setInterval(() => {
-          if (!liveActive || !camStream || activeSources.length > 0) return;
-          if (Date.now() - lastUserActiveAt >= 25000) {
+          if (!liveActive || !camStream || activeSources.length > 0 || isDomesticSpeaking || domesticBusy) return;
+          if (Date.now() - lastUserActiveAt >= 28000) {
             lastUserActiveAt = Date.now();
-            sendScreenContextToLive('一一已经有一小会儿没操作屏幕啦。请你看看刚刚摄像头画面里一一的表情、眼神和坐姿：如果她在走神发呆、东张西望、离开座位、皱眉困惑或趴得太近，请用一句超级温柔俏皮的话提醒或鼓励她！如果她正专心看屏幕，就轻声夸一句“一一真专心呀”并温柔引导当前内容。', true);
+            sendScreenContextToLive('一一已经有一小会儿没操作屏幕啦。请你看看摄像头画面里一一的表情、眼神和坐姿：如果她在走神发呆、东张西望、离开座位、皱眉困惑或趴得太近，请用一句超级温柔俏皮的话提醒或鼓励她！如果她正专心看屏幕，就轻声夸一句并温柔引导当前内容。', true);
           }
-        }, 8000);
+        }, 9000);
       } catch (e) {
         cameraEnabled = false;
         updateCameraToggleUI();
@@ -841,23 +917,17 @@
     }
 
     function captureAndSendCameraFrame() {
-      if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN || !camStream) return;
-      const vid = document.getElementById('cam-video');
-      const cv = document.getElementById('cam-canvas');
-      if (!vid || !cv || vid.readyState < 2) return;
-      try {
-        const ctx = cv.getContext('2d');
-        ctx.drawImage(vid, 0, 0, cv.width, cv.height);
-        const dataUrl = cv.toDataURL('image/jpeg', 0.58);
-        const b64 = dataUrl.split(',')[1];
-        if (b64) {
+      if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN || !camStream) return;
+      // Backpressure guard: skip video frame if socket send buffer is backed up
+      if (liveWS.bufferedAmount > 16000) return;
+      const b64 = captureCameraBase64();
+      if (b64) {
+        try {
           liveWS.send(JSON.stringify({
-            realtimeInput: {
-              video: { mimeType: 'image/jpeg', data: b64 }
-            }
+            realtimeInput: { video: { mimeType: 'image/jpeg', data: b64 } }
           }));
-        }
-      } catch (e) {}
+        } catch (e) {}
+      }
     }
 
     function stopCameraStream() {
@@ -874,24 +944,46 @@
     }
 
     async function toggleGeminiLiveCall() {
-      if (liveActive) { stopGeminiLiveCall(); return; }
-      if (!state.apiKey || !state.apiKey.trim()) {
-        showToast('🔑', '请妈妈先点右上角「家长与AI」填入 Gemini API Key 哦！');
-        openParentGate();
+      if (liveActive || liveReconnectTimer) {
+        manualHangup = true;
+        clearTimeout(liveReconnectTimer); liveReconnectTimer = null;
+        if (activeEngineMode === 'domestic') stopDomesticCall();
+        else stopGeminiLiveCall(true);
         return;
       }
-      await startGeminiLiveCall();
+      manualHangup = false;
+      liveReconnectAttempts = 0;
+      if (state.aiEngine === 'domestic') {
+        if (!state.domesticKey || !state.domesticKey.trim()) {
+          showToast('🔑', '请妈妈先点右上角「家长与AI」填入国内 API Key（如智谱免费Key）哦！');
+          openParentGate();
+          return;
+        }
+        await startDomesticCall();
+      } else {
+        if (!state.apiKey || !state.apiKey.trim()) {
+          showToast('🔑', '请妈妈先点右上角「家长与AI」填入 Gemini Key，或切换为国内免外网模式！');
+          openParentGate();
+          return;
+        }
+        await startGeminiLiveCall(false);
+      }
     }
 
-    async function startGeminiLiveCall() {
-      setLiveStatus('connecting', '🟡 正在接通实时电话...');
+    // ---------- Engine A: Gemini Live WebSocket (With Backpressure & Auto-Reconnect) ----------
+    async function startGeminiLiveCall(isReconnect = false) {
+      activeEngineMode = 'gemini_live';
+      setLiveStatus('connecting', isReconnect ? `🟡 网络波动，自动重连中 (${liveReconnectAttempts}/4)...` : '🟡 正在接通 Gemini 实时电话...');
       try {
-        micStream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
-        });
+        if (!micStream) {
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+          });
+        }
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        inputAudioCtx = new AudioCtx({ sampleRate: 16000 });
-        outputAudioCtx = new AudioCtx({ sampleRate: 24000 });
+        if (!inputAudioCtx || inputAudioCtx.state === 'closed') inputAudioCtx = new AudioCtx({ sampleRate: 16000 });
+        if (!outputAudioCtx || outputAudioCtx.state === 'closed') outputAudioCtx = new AudioCtx({ sampleRate: 24000 });
+        if (inputAudioCtx.state === 'suspended') await inputAudioCtx.resume();
         if (outputAudioCtx.state === 'suspended') await outputAudioCtx.resume();
         nextPlayTime = outputAudioCtx.currentTime;
 
@@ -918,11 +1010,18 @@
 
           if (msg.setupComplete) {
             liveActive = true;
+            const wasReconnect = liveReconnectAttempts > 0;
+            liveReconnectAttempts = 0;
             lastUserActiveAt = Date.now();
-            setLiveStatus('connected', cameraEnabled ? '🟢 实时语音+眼神陪伴中（直接说话）' : '🟢 实时通话中（画面实时跟随·直接说话）');
+            setLiveStatus('connected', cameraEnabled ? '🟢 Gemini 语音+眼神陪伴中（直接说）' : '🟢 Gemini 实时通话中（画面跟随·直接说）');
             startMicStreaming();
             if (cameraEnabled) await startCameraStream();
-            sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，如果你通过摄像头看见了她也可以顺口夸夸她的表情或衣服，然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+            if (!wasReconnect) {
+              sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+            } else {
+              showToast('✅', '实时通话已自动恢复连线！');
+              sendScreenContextToLive(`刚才网络轻轻晃了一下现在重新连上啦，一一当前正在看：${describeCurrentScreen()}，不用提断线，自然继续陪她学就好。`, false);
+            }
           }
           if (msg.serverContent) {
             if (msg.serverContent.interrupted) clearOutputAudioQueue();
@@ -934,29 +1033,54 @@
         };
 
         liveWS.onerror = () => {
-          showToast('🌐', '连接失败：请确认设备已开启外网，且 Gemini API Key 正确。');
-          stopGeminiLiveCall();
+          // Handled cleanly in onclose with auto-reconnect
         };
         liveWS.onclose = (ev) => {
-          if (liveActive) showToast('📞', '通话已结束');
-          else if (ev.code && ev.code !== 1000) showToast('⚠️', `未能接通（代码 ${ev.code}），请检查外网或在家长后台换备用 Live 模型`);
+          const wasActive = liveActive;
+          liveActive = false;
+          clearOutputAudioQueue();
+          try { processorNode?.disconnect(); } catch (e) {}
+          processorNode = null;
+          liveWS = null;
+
+          if (!manualHangup && ev.code !== 1000 && liveReconnectAttempts < 4) {
+            liveReconnectAttempts++;
+            setLiveStatus('connecting', `🟡 网络波动，自动重连中 (${liveReconnectAttempts}/4)...`);
+            clearTimeout(liveReconnectTimer);
+            liveReconnectTimer = setTimeout(() => {
+              if (!manualHangup) startGeminiLiveCall(true);
+            }, 1200 * liveReconnectAttempts);
+            return;
+          }
+          if (wasActive && manualHangup) showToast('📞', '通话已挂断');
+          else if (!manualHangup) showToast('⚠️', `外网线路不稳定（代码 ${ev.code || '断连'}），建议在「家长与AI」切换国内直连免外网模式！`);
           stopGeminiLiveCall(false);
         };
       } catch (err) {
         showToast('🎤', '需要允许麦克风权限哦！请用手机 Safari / Chrome 打开专属网址。');
-        stopGeminiLiveCall();
+        stopGeminiLiveCall(true);
       }
     }
 
     function startMicStreaming() {
       if (!micStream || !inputAudioCtx) return;
+      try { processorNode?.disconnect(); } catch (e) {}
       const source = inputAudioCtx.createMediaStreamSource(micStream);
       const actualRate = inputAudioCtx.sampleRate;
       processorNode = inputAudioCtx.createScriptProcessor(4096, 1, 1);
       processorNode.onaudioprocess = (e) => {
-        if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
-        const pcm16 = downsampleTo16kInt16(e.inputBuffer.getChannelData(0), actualRate);
-        liveWS.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } } }));
+        if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
+        // Backpressure guard: drop audio chunk if WebSocket buffer is congested
+        if (liveWS.bufferedAmount > 48000) return;
+        const chData = e.inputBuffer.getChannelData(0);
+        // Gentle voice activity detection to reset idle timer
+        let peak = 0;
+        for (let i = 0; i < chData.length; i += 16) { const a = Math.abs(chData[i]); if (a > peak) peak = a; }
+        if (peak > 0.03) lastUserActiveAt = Date.now();
+        const pcm16 = downsampleTo16kInt16(chData, actualRate);
+        try {
+          liveWS.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } } }));
+        } catch (err) {}
       };
       source.connect(processorNode);
       processorNode.connect(inputAudioCtx.destination);
@@ -1008,22 +1132,245 @@
     }
 
     function stopGeminiLiveCall(closeSocket = true) {
-      liveActive = false; clearOutputAudioQueue(); stopCameraStream();
+      liveActive = false; activeEngineMode = null;
+      clearTimeout(liveReconnectTimer); liveReconnectTimer = null;
+      clearOutputAudioQueue(); stopCameraStream();
       try { processorNode?.disconnect(); } catch (e) {}
       try { micStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
       try { inputAudioCtx?.close(); } catch (e) {}
       try { outputAudioCtx?.close(); } catch (e) {}
       if (closeSocket && liveWS) try { liveWS.close(1000, 'user hangup'); } catch (e) {}
       liveWS = null; micStream = null; inputAudioCtx = null; outputAudioCtx = null; processorNode = null;
-      setLiveStatus('idle', '⚪ 未通话 · 点绿色按钮实时连线');
+      setLiveStatus('idle', getIdleStatusText());
       triggerLipSync(0);
     }
 
+    // ---------- Engine B: Domestic Chinese API Hands-Free Voice Loop (Zero VPN!) ----------
+    function isVisionDomesticModel(modelName) {
+      return /(vl|4v|vision|omni)/i.test(modelName || '');
+    }
+
+    function pickNaturalVoice(lang = 'zh-CN') {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const isEn = lang.toLowerCase().startsWith('en');
+      const candidates = voices.filter(v => isEn ? /^en/i.test(v.lang) : /^zh/i.test(v.lang));
+      if (!candidates.length) return null;
+      const score = (v) => {
+        const n = (v.name || '').toLowerCase();
+        let s = 0;
+        if (n.includes('natural') || n.includes('neural') || n.includes('online')) s += 50;
+        if (isEn) {
+          if (n.includes('samantha') || n.includes('ava') || n.includes('jenny') || n.includes('aria')) s += 30;
+          if (/en-us/i.test(v.lang)) s += 10;
+        } else {
+          if (n.includes('xiaoxiao') || n.includes('xiaoyi') || n.includes('tingting') || n.includes('meijia') || n.includes('yunxi')) s += 35;
+          if (/zh-cn/i.test(v.lang)) s += 15;
+        }
+        return s;
+      };
+      candidates.sort((a, b) => score(b) - score(a));
+      return candidates[0];
+    }
+
+    async function startDomesticCall() {
+      activeEngineMode = 'domestic';
+      liveActive = true;
+      domesticHistory = [];
+      domesticBusy = false;
+      isDomesticSpeaking = false;
+      lastUserActiveAt = Date.now();
+      const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
+      setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
+      if (cameraEnabled) await startCameraStream();
+      await sendDomesticTurn(`[屏幕同步] 电话刚刚接通！请热情跟一一打个招呼，并自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+    }
+
+    function stopDomesticCall() {
+      liveActive = false; activeEngineMode = null; domesticBusy = false; isDomesticSpeaking = false;
+      clearInterval(domesticLipInterval); domesticLipInterval = null;
+      stopCameraStream();
+      try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); domesticRec = null; } } catch (e) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      setLiveStatus('idle', getIdleStatusText());
+      triggerLipSync(0);
+    }
+
+    function startDomesticSpeechLoop() {
+      if (!liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        setLiveStatus('connected', '🟢 国内直连已开启（当前浏览器不支持免按键语音识别，建议用 Chrome / Edge / Safari）');
+        return;
+      }
+      try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); } } catch (e) {}
+      const rec = new SR();
+      domesticRec = rec;
+      rec.lang = currentView === 'english' ? 'en-US' : 'zh-CN';
+      rec.continuous = false;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+
+      rec.onresult = (e) => {
+        const transcript = (e.results?.[0]?.[0]?.transcript || '').trim();
+        if (!transcript || !liveActive || activeEngineMode !== 'domestic') return;
+        lastUserActiveAt = Date.now();
+        setLiveBubble(`👧 一一说：“${transcript}”`);
+        sendDomesticTurn(transcript, false);
+      };
+      rec.onerror = (e) => {
+        if (!liveActive || activeEngineMode !== 'domestic') return;
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          showToast('🎤', '请允许浏览器使用麦克风权限哦！');
+          stopDomesticCall();
+        }
+      };
+      rec.onend = () => {
+        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+          setTimeout(() => startDomesticSpeechLoop(), 280);
+        }
+      };
+      try { rec.start(); } catch (e) {}
+    }
+
+    async function sendDomesticTurn(userText, isSystemEvent = false) {
+      if (!liveActive || activeEngineMode !== 'domestic') return;
+      if (domesticBusy) return;
+      domesticBusy = true;
+      try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); domesticRec = null; } } catch (e) {}
+
+      const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
+      setLiveStatus('connected', `🟡 ${provName}正在思考...`);
+
+      const endpoint = (state.domesticBaseUrl || DOMESTIC_PROVIDERS[state.domesticProvider]?.baseUrl || '').trim();
+      const model = (state.domesticModel || DOMESTIC_PROVIDERS[state.domesticProvider]?.model || '').trim();
+      const apiKey = (state.domesticKey || '').trim();
+
+      const fullPrompt = isSystemEvent
+        ? userText
+        : `【一一此刻屏幕】${describeCurrentScreen()}\n【一一刚刚说】${userText}`;
+
+      // Attach camera snapshot if camera is ON and model supports vision
+      let userContent = fullPrompt;
+      if (cameraEnabled && camStream && isVisionDomesticModel(model)) {
+        const b64 = captureCameraBase64();
+        if (b64) {
+          userContent = [
+            { type: 'text', text: fullPrompt },
+            { type: 'image_url', image_url: { url: `data:image/jpeg;base64,${b64}` } }
+          ];
+        }
+      }
+
+      const msgs = [
+        { role: 'system', content: buildLiveSystemPrompt() },
+        ...domesticHistory.slice(-8),
+        { role: 'user', content: userContent }
+      ];
+
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
+          body: JSON.stringify({
+            model,
+            messages: msgs,
+            temperature: 0.7,
+            max_tokens: 180
+          })
+        });
+        if (!res.ok) {
+          const errTxt = await res.text().catch(() => '');
+          throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 80)}`);
+        }
+        const data = await res.json();
+        const reply = (data.choices?.[0]?.message?.content || '').replace(/[*#`]/g, '').trim();
+        if (!reply) throw new Error('返回内容为空');
+
+        domesticHistory.push({ role: 'user', content: fullPrompt });
+        domesticHistory.push({ role: 'assistant', content: reply });
+        if (domesticHistory.length > 12) domesticHistory = domesticHistory.slice(-12);
+
+        domesticBusy = false;
+        if (!liveActive || activeEngineMode !== 'domestic') return;
+        setLiveBubble(reply);
+        speakDomesticReply(reply);
+      } catch (err) {
+        domesticBusy = false;
+        if (!liveActive) return;
+        showToast('⚠️', `国内接口调用失败：${err.message || '请检查 Key 与模型名'}`);
+        setLiveStatus('connected', `🟢 ${provName}直连中（等待重说）`);
+        setTimeout(() => startDomesticSpeechLoop(), 800);
+      }
+    }
+
+    function speakDomesticReply(text) {
+      if (!liveActive || activeEngineMode !== 'domestic') return;
+      const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
+      if (!('speechSynthesis' in window)) {
+        setLiveStatus('connected', `🟢 ${provName}直连中（直接说话）`);
+        startDomesticSpeechLoop();
+        return;
+      }
+      isDomesticSpeaking = true;
+      setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话...`);
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+
+      const u = new SpeechSynthesisUtterance(text);
+      const isMostlyEn = (text.match(/[a-zA-Z]/g) || []).length > text.length * 0.45;
+      u.lang = isMostlyEn ? 'en-US' : 'zh-CN';
+      const bestVoice = pickNaturalVoice(u.lang);
+      if (bestVoice) u.voice = bestVoice;
+      u.rate = isMostlyEn ? 0.9 : 1.02;
+      u.pitch = 1.08;
+
+      clearInterval(domesticLipInterval);
+      domesticLipInterval = setInterval(() => {
+        if (!isDomesticSpeaking) { clearInterval(domesticLipInterval); triggerLipSync(0); return; }
+        renderCartoon(0.25 + Math.random() * 0.65);
+      }, 140);
+
+      const finishSpeak = () => {
+        isDomesticSpeaking = false;
+        clearInterval(domesticLipInterval); domesticLipInterval = null;
+        triggerLipSync(0);
+        if (liveActive && activeEngineMode === 'domestic') {
+          setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
+          setTimeout(() => startDomesticSpeechLoop(), 250);
+        }
+      };
+      u.onend = finishSpeak;
+      u.onerror = finishSpeak;
+      window.speechSynthesis.speak(u);
+    }
+
     function sendScreenContextToLive(text, triggerReply = true) {
-      if (!liveActive || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
-      liveWS.send(JSON.stringify({
-        clientContent: { turns: [{ role: 'user', parts: [{ text: `[屏幕同步] ${text}` }] }], turnComplete: triggerReply }
-      }));
+      if (!liveActive) return;
+      if (activeEngineMode === 'gemini_live') {
+        if (!liveWS || liveWS.readyState !== WebSocket.OPEN) return;
+        try {
+          liveWS.send(JSON.stringify({
+            clientContent: { turns: [{ role: 'user', parts: [{ text: `[屏幕同步] ${text}` }] }], turnComplete: triggerReply }
+          }));
+        } catch (e) {}
+      } else if (activeEngineMode === 'domestic') {
+        if (!triggerReply || domesticBusy || isDomesticSpeaking) return;
+        const now = Date.now();
+        if (now - lastDomesticContextAt < 2500) return;
+        lastDomesticContextAt = now;
+        sendDomesticTurn(`[屏幕同步] ${text}`, true);
+      }
+    }
+
+    function getIdleStatusText() {
+      if (state.aiEngine === 'domestic') {
+        const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内直连').split('（')[0];
+        return `⚪ 未通话 · 当前线路：🇨🇳 ${provName}（免外网）`;
+      }
+      return '⚪ 未通话 · 当前线路：🌐 Gemini Live';
     }
 
     function describeCurrentScreen() {
@@ -1047,7 +1394,10 @@
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
-        u.lang = lang; u.rate = lang.startsWith('en') ? 0.88 : 0.94; u.pitch = 1.08;
+        u.lang = lang;
+        const bestVoice = pickNaturalVoice(lang);
+        if (bestVoice) u.voice = bestVoice;
+        u.rate = lang.startsWith('en') ? 0.88 : 0.95; u.pitch = 1.08;
         window.speechSynthesis.speak(u);
       } catch (e) {}
     }
@@ -1114,7 +1464,11 @@
       document.getElementById('char-name').textContent = c.name;
       document.getElementById('hdr-stars').textContent = state.stars;
       document.getElementById('hdr-learned').textContent = Object.keys(state.learnedChars).length;
-      if (!liveActive) document.getElementById('live-call-text').textContent = `连线${c.short}小老师（免按键实时说）`;
+      if (!liveActive && !liveReconnectTimer) {
+        document.getElementById('live-call-text').textContent = `连线${c.short}小老师（免按键实时说）`;
+        const b = document.getElementById('live-status-badge');
+        if (b) b.textContent = getIdleStatusText();
+      }
       renderCartoon(0);
       document.querySelectorAll('.folder-tab').forEach(btn => {
         const nav = btn.getAttribute('data-nav');
@@ -1698,16 +2052,66 @@
       `);
     }
 
-    function openParentDashboard() {
+    function openParentDashboard(activeTab = state.aiEngine || 'domestic') {
+      const isDom = activeTab === 'domestic';
+      const prov = DOMESTIC_PROVIDERS[state.domesticProvider] || DOMESTIC_PROVIDERS.zhipu;
       openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold">⚙️ 家长后台 · Gemini Live 实时语音配置</h3>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-extrabold">⚙️ 家长后台 · 双线路 AI 语音配置</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
-        <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 space-y-3 mb-5">
+
+        <!-- 2-Mode Switcher -->
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <button onclick="state.aiEngine='domestic'; saveState(); openParentDashboard('domestic')"
+            class="p-3 rounded-2xl border-2 text-left transition ${isDom ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            <div class="font-extrabold text-sm">🇨🇳 国内直连（免外网）</div>
+            <div class="text-[11px] opacity-80 mt-0.5">极速不断线 · 支持智谱免费/通义/DeepSeek</div>
+          </button>
+          <button onclick="state.aiEngine='gemini_live'; saveState(); openParentDashboard('gemini_live')"
+            class="p-3 rounded-2xl border-2 text-left transition ${!isDom ? 'bg-indigo-50 border-indigo-500 text-indigo-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            <div class="font-extrabold text-sm">🌐 Gemini Live（需外网）</div>
+            <div class="text-[11px] opacity-80 mt-0.5">原生真人语音 · 已升级防断连稳定版</div>
+          </button>
+        </div>
+
+        ${isDom ? `
+        <div class="p-4 rounded-2xl bg-emerald-50/90 border-2 border-emerald-200 space-y-3 mb-4">
+          <div>
+            <label class="block text-xs font-bold text-emerald-950 mb-1">选择国内大模型厂商（一键自动填好地址）</label>
+            <select id="d-prov" onchange="onDomesticProviderChange(this.value)" class="w-full px-3 py-2.5 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold">
+              ${Object.entries(DOMESTIC_PROVIDERS).map(([k, v]) => `<option value="${k}" ${state.domesticProvider===k?'selected':''}>${v.name}</option>`).join('')}
+            </select>
+            <p id="d-tip" class="text-[11px] text-emerald-800 mt-1.5 leading-relaxed">💡 ${prov.tip}</p>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-emerald-950 mb-1">国内厂商 API Key（仅保存在本机浏览器）</label>
+            <input id="d-key" type="password" value="${state.domesticKey || ''}" placeholder="粘贴您的智谱 / 通义千问 / DeepSeek API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-emerald-950 mb-1">模型名称（视觉可填 glm-4v-flash / qwen-vl-plus）</label>
+              <input id="d-model" type="text" value="${state.domesticModel || prov.model}" placeholder="如 glm-4-flash" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-950 mb-1">接口地址 Base URL（已预设）</label>
+              <input id="d-url" type="text" value="${state.domesticBaseUrl || prov.baseUrl}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button id="d-test-btn" onclick="testDomesticConnection()" class="px-4 py-3 rounded-xl bg-white border-2 border-emerald-300 text-emerald-800 font-extrabold text-xs sm:text-sm shrink-0">⚡ 测试连通</button>
+            <button onclick="saveDomesticParentConfig()" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">💾 保存并启用国内直连</button>
+          </div>
+          <div id="d-test-res" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
+        </div>
+        ` : `
+        <div class="p-4 rounded-2xl bg-indigo-50 border-2 border-indigo-200 space-y-3 mb-4">
+          <p class="text-[11px] text-indigo-800 bg-white/80 p-2.5 rounded-xl border border-indigo-100 leading-relaxed">
+            ✨ <strong>已针对外网断连做 4 项加固</strong>：默认升级正式稳定版 <code>gemini-live-1</code>、新增发送防拥堵丢帧、默认关闭视频流省带宽、断线自动重连最多 4 次。若当地外网依然卡顿，建议点左侧切换<strong>🇨🇳 国内直连</strong>！
+          </p>
           <div>
             <label class="block text-xs font-bold text-indigo-950 mb-1">Gemini API Key（仅保存在本机，去 aistudio.google.com 免费获取）</label>
-            <input id="p-key" type="password" value="${state.apiKey}" placeholder="粘贴您的 Gemini API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm" />
+            <input id="p-key" type="password" value="${state.apiKey || ''}" placeholder="粘贴您的 Gemini API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-white text-sm" />
           </div>
           <div>
             <label class="block text-xs font-bold text-indigo-950 mb-1">实时语音 Live 模型</label>
@@ -1721,14 +2125,75 @@
               ${GEMINI_VOICES.map(v => `<option value="${v.id}" ${state.voiceName===v.id?'selected':''}>${v.label}</option>`).join('')}
             </select>
           </div>
-          <button onclick="state.apiKey=document.getElementById('p-key').value.trim(); state.liveModel=document.getElementById('p-model').value; state.voiceName=document.getElementById('p-voice').value; saveState(); closeModal(); showToast('✅','保存成功！点绿色连线按钮即可开始实时语音通话！');"
-            class="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow">💾 保存并立即使用</button>
+          <button onclick="state.aiEngine='gemini_live'; state.apiKey=document.getElementById('p-key').value.trim(); state.liveModel=document.getElementById('p-model').value; state.voiceName=document.getElementById('p-voice').value; saveState(); closeModal(); showToast('✅','已保存 Gemini Live 配置！点绿色连线按钮即可通话！');"
+            class="w-full py-3 rounded-xl bg-indigo-600 text-white font-extrabold text-sm shadow">💾 保存并启用 Gemini Live</button>
         </div>
+        `}
+
         <div class="flex gap-2">
-          <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-100 text-emerald-900 font-extrabold text-xs">📊 查看 690 字掌握热力图</button>
+          <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-amber-100 text-amber-900 font-extrabold text-xs">📊 查看 690 字掌握热力图</button>
           <button onclick="if(confirm('确定清空识字记录？（保留API密钥）')){state.learnedChars={}; state.stars=5; saveState(); closeModal(); renderStage();}" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
         </div>
       `);
+    }
+
+    function onDomesticProviderChange(provKey) {
+      const p = DOMESTIC_PROVIDERS[provKey] || DOMESTIC_PROVIDERS.zhipu;
+      const mEl = document.getElementById('d-model');
+      const uEl = document.getElementById('d-url');
+      const tEl = document.getElementById('d-tip');
+      if (mEl) mEl.value = p.model;
+      if (uEl) uEl.value = p.baseUrl;
+      if (tEl) tEl.textContent = '💡 ' + p.tip;
+    }
+
+    function saveDomesticParentConfig() {
+      state.aiEngine = 'domestic';
+      state.domesticProvider = document.getElementById('d-prov').value;
+      state.domesticKey = document.getElementById('d-key').value.trim();
+      state.domesticModel = document.getElementById('d-model').value.trim();
+      state.domesticBaseUrl = document.getElementById('d-url').value.trim();
+      saveState();
+      closeModal();
+      showToast('✅', '国内直连保存成功！不用开外网，点绿色连线按钮就能秒聊啦！');
+    }
+
+    async function testDomesticConnection() {
+      const btn = document.getElementById('d-test-btn');
+      const resBox = document.getElementById('d-test-res');
+      const key = document.getElementById('d-key').value.trim();
+      const model = document.getElementById('d-model').value.trim();
+      const url = document.getElementById('d-url').value.trim();
+      if (!key || !url || !model) {
+        resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-rose-100 text-rose-800';
+        resBox.textContent = '请先填好 API Key、模型名称和接口地址哦！';
+        return;
+      }
+      btn.disabled = true; btn.textContent = '⏳ 测试中...';
+      resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-amber-100 text-amber-900';
+      resBox.textContent = '正在直连国内服务器测试响应速度...';
+      const t0 = Date.now();
+      try {
+        const resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
+          body: JSON.stringify({ model, messages: [{ role: 'user', content: '用一句话温柔跟6岁的一一打个招呼。' }], max_tokens: 40 })
+        });
+        if (!resp.ok) {
+          const et = await resp.text().catch(() => '');
+          throw new Error(`HTTP ${resp.status} ${et.slice(0, 90)}`);
+        }
+        const data = await resp.json();
+        const ms = Date.now() - t0;
+        const reply = data.choices?.[0]?.message?.content || '连接成功！';
+        resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-100 text-emerald-900';
+        resBox.textContent = `✅ 连接成功（耗时 ${ms}ms）！AI 回复：“${reply.slice(0, 60)}”`;
+      } catch (e) {
+        resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-rose-100 text-rose-800';
+        resBox.textContent = `❌ 连接失败：${e.message || '请核对 API Key 或模型名称'}`;
+      } finally {
+        btn.disabled = false; btn.textContent = '⚡ 测试连通';
+      }
     }
 
     document.getElementById('modal-root').addEventListener('click', (e) => { if (e.target.id === 'modal-root') closeModal(); });
