@@ -91,15 +91,18 @@
     <!-- ===================================================== -->
     <section class="book-card rounded-[32px] p-4 sm:p-5 mb-4">
       <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-        <!-- Animated Interactive SVG Cartoon Avatar -->
-        <div class="relative shrink-0">
+        <!-- Animated Interactive SVG Cartoon Avatar (Tap to pet, or Hold to talk when PTT enabled) -->
+        <div class="relative shrink-0 flex flex-col items-center">
           <div id="avatar-wave" class="wave-ring hidden"></div>
-          <button id="cartoon-btn" onclick="petCartoon()" title="点一点和小伙伴互动"
-            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-inner relative overflow-visible transition-transform active:scale-95 border-4 border-white"
+          <button id="cartoon-btn" onclick="onCartoonClick()"
+            onpointerdown="startHoldTalk(event)" onpointerup="endHoldTalk(event)" onpointercancel="endHoldTalk(event)" onpointerleave="endHoldTalk(event)"
+            title="点一点和小伙伴互动，开启按住说后可按住小鹿说话"
+            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-inner relative overflow-visible transition-transform active:scale-95 border-4 border-white select-none touch-none"
             style="background: var(--hero);">
-            <div id="cartoon-svg-wrap" class="w-24 h-24 sm:w-28 sm:h-28 anim-float"></div>
-            <span id="cartoon-reaction" class="absolute -top-2 -right-2 text-2xl hidden">💖</span>
+            <div id="cartoon-svg-wrap" class="w-24 h-24 sm:w-28 sm:h-28 anim-float pointer-events-none"></div>
+            <span id="cartoon-reaction" class="absolute -top-2 -right-2 text-2xl hidden pointer-events-none">💖</span>
           </button>
+          <span id="ptt-hint" class="hidden mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">🖐️ 按住小鹿说话</span>
         </div>
 
         <!-- Speech Bubble & Hands-Free Call Controls -->
@@ -120,17 +123,26 @@
             </div>
           </div>
 
-          <!-- Warm Speech Bubble -->
-          <div id="live-bubble" class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200/80 text-slate-800 text-xs sm:text-sm font-bold leading-relaxed mb-3">
-            一一你好呀！点下面绿色按钮接通电话，你翻到哪一页我都看得见，不用按按钮直接跟我聊天哦！
+          <!-- Live Heard Line (Shows exactly what AI heard Yi Yi say!) -->
+          <div id="live-heard-bar" class="hidden mb-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-extrabold text-left">
+            👂 小鹿听见一一说：<span id="live-heard-text" class="text-sky-700"></span>
           </div>
 
-          <!-- Live Call + Camera + Voice Controls -->
+          <!-- Warm Speech Bubble -->
+          <div id="live-bubble" class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200/80 text-slate-800 text-xs sm:text-sm font-bold leading-relaxed mb-3">
+            一一你好呀！点下面绿色按钮接通电话，你想学下一个字、进下一课、玩数学，直接开口告诉我，我帮你翻页哦！
+          </div>
+
+          <!-- Live Call + Hold-to-Talk + Camera + Voice Controls -->
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <button id="live-call-btn" onclick="toggleGeminiLiveCall()"
               class="btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500">
               <span id="live-call-icon" class="text-lg">📞</span>
               <span id="live-call-text">连线露露小老师（免按键实时说）</span>
+            </button>
+            <button id="ptt-toggle-btn" onclick="toggleHoldToTalkMode()"
+              class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
+              🖐️ 按住说：关
             </button>
             <button id="cam-toggle-btn" onclick="toggleCameraMode()"
               class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
@@ -767,6 +779,7 @@
             theme: p.theme || 'forest',
             stars: p.stars ?? 5,
             learnedChars: p.learnedChars || {},
+            memories: Array.isArray(p.memories) ? p.memories : [],
             currentLessonIdx: p.currentLessonIdx || 0,
             currentCharIdx: p.currentCharIdx || 0,
             apiKey: p.apiKey || p.aiConfig?.apiKey || '',
@@ -781,9 +794,9 @@
         }
       } catch (e) {}
       return {
-        theme: 'forest', stars: 5, learnedChars: {}, currentLessonIdx: 0, currentCharIdx: 0,
+        theme: 'forest', stars: 5, learnedChars: {}, memories: [], currentLessonIdx: 0, currentCharIdx: 0,
         apiKey: '', liveModel: GEMINI_LIVE_MODELS[0].id, voiceName: 'Leda',
-        aiEngine: 'domestic', domesticProvider: 'zhipu', domesticKey: '',
+        aiEngine: 'gemini_live', domesticProvider: 'zhipu', domesticKey: '',
         domesticModel: DOMESTIC_PROVIDERS.zhipu.model, domesticBaseUrl: DOMESTIC_PROVIDERS.zhipu.baseUrl
       };
     }
@@ -800,20 +813,36 @@
     let chineseMoreTab = 'pinyin';
     let poemIdx = 0;
     let cartoonMood = 'idle';
+    let lessonClearBanner = null; // Shown when Yi Yi finishes a full lesson!
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       updateChrome();
     }
 
+    function addMemoryFact(fact) {
+      const clean = (fact || '').trim();
+      if (!clean) return false;
+      if (!Array.isArray(state.memories)) state.memories = [];
+      if (!state.memories.some(m => m.text === clean)) {
+        state.memories.push({ text: clean, at: new Date().toLocaleDateString('zh-CN') });
+        if (state.memories.length > 40) state.memories = state.memories.slice(-40);
+        saveState();
+        showToast('🧠', `小老师记住啦：${clean.slice(0, 22)}${clean.length > 22 ? '…' : ''}`);
+      }
+      return true;
+    }
+
     // =========================================================================
-    // 4. Dual Voice Engine: Gemini Live (Auto-Reconnect + Anti-Lag) & 国内直连免外网
+    // 4. Dual Voice Engine: Gemini Live (High-Sensitivity VAD + Tools + Strict Correction) & 国内直连
     // =========================================================================
     let liveWS = null, liveActive = false, activeEngineMode = null;
     let micStream = null, inputAudioCtx = null, outputAudioCtx = null, processorNode = null;
     let nextPlayTime = 0, activeSources = [], lipSyncTimer = null;
     let manualHangup = false, liveReconnectAttempts = 0, liveReconnectTimer = null;
     let cameraEnabled = false, camStream = null, camFrameTimer = null, idleCheckTimer = null, lastUserActiveAt = Date.now();
+    let holdToTalkMode = false, isHoldingTalk = false;
+    let liveUserTranscript = '', liveAiTranscript = '';
 
     // Domestic Hands-Free Voice Loop State
     let domesticRec = null, domesticHistory = [], domesticBusy = false, isDomesticSpeaking = false;
@@ -822,22 +851,206 @@
     function markUserActivity() { lastUserActiveAt = Date.now(); }
     ['click', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, markUserActivity, { passive: true }));
 
+    function setLiveHeard(text) {
+      const bar = document.getElementById('live-heard-bar');
+      const span = document.getElementById('live-heard-text');
+      if (!bar || !span) return;
+      const clean = (text || '').trim();
+      if (!clean) { bar.classList.add('hidden'); return; }
+      span.textContent = clean;
+      bar.classList.remove('hidden');
+    }
+
+    // Gemini Live Real-Time Function Declarations (Voice Page Control + Memory + Strict Judgment)
+    const GEMINI_LIVE_TOOLS = [{
+      functionDeclarations: [
+        {
+          name: 'control_lesson',
+          description: '帮5岁半的一一直接操作屏幕翻页、切换下一字、进入下一课或切换学科板块。只要一一说“下一个字/下一课/第二节/换一个/学数学/背古诗/学英语/拼音/我要写字/玩找字游戏”，立刻调用本工具！',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              action: {
+                type: 'STRING',
+                enum: ['next_char', 'prev_char', 'next_lesson', 'prev_lesson', 'open_write', 'open_quiz', 'open_learn', 'open_math', 'open_english', 'open_poem', 'open_pinyin', 'open_home', 'next_math', 'next_poem'],
+                description: '要执行的屏幕操作'
+              }
+            },
+            required: ['action']
+          }
+        },
+        {
+          name: 'save_memory',
+          description: '把一一教你的新东西（如儿歌、顺口溜、游戏规则、故事）或她分享的个人喜好、朋友、生活趣事永久记进「一一专属记忆本」，下次聊天也能记住！',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              fact: { type: 'STRING', description: '要永久记住的一句话内容（包含具体细节，如儿歌歌词或喜好）' }
+            },
+            required: ['fact']
+          }
+        },
+        {
+          name: 'mark_reading_result',
+          description: '当你听完一一朗读当前生字/拼音/英文或回答问题后，记录她的真实对错结果。必须诚实判定：读错了或没听清时绝对不能传 true！',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              char: { type: 'STRING', description: '当前考核的汉字或单词' },
+              correct: { type: 'BOOLEAN', description: 'true=确实读对/答对了；false=读错/答错/没听清' },
+              heard: { type: 'STRING', description: '你实际听到一一说的内容' }
+            },
+            required: ['char', 'correct']
+          }
+        }
+      ]
+    }];
+
+    function executeAppControlAction(action) {
+      if (action === 'next_char') { nextChar(true); return `已翻到下一个字：${describeCurrentScreen()}`; }
+      if (action === 'prev_char') { prevChar(true); return `已回到上一个字：${describeCurrentScreen()}`; }
+      if (action === 'next_lesson') { goToNextLesson(true); return `已进入下一课：${describeCurrentScreen()}`; }
+      if (action === 'prev_lesson') {
+        if (state.currentLessonIdx > 0) { state.currentLessonIdx--; state.currentCharIdx = 0; hanziMode = 'learn'; currentView = 'hanzi'; lessonClearBanner = null; saveState(); renderStage(); }
+        return `已回到上一课：${describeCurrentScreen()}`;
+      }
+      if (action === 'open_write') { currentView = 'hanzi'; hanziMode = 'write'; renderStage(); updateChrome(); return `已打开手指描红画板：${describeCurrentScreen()}`; }
+      if (action === 'open_quiz') { currentView = 'hanzi'; hanziMode = 'quiz'; prepareHanziQuiz(); renderStage(); updateChrome(); return `已打开听音寻字游戏：${describeCurrentScreen()}`; }
+      if (action === 'open_learn') { currentView = 'hanzi'; hanziMode = 'learn'; renderStage(); updateChrome(); return `已回到认字故事卡片：${describeCurrentScreen()}`; }
+      if (action === 'open_math') { currentView = 'math'; renderStage(); updateChrome(); return `已切换到趣味数学：${describeCurrentScreen()}`; }
+      if (action === 'next_math') { currentView = 'math'; currentMathProblem = generateMathProblem(mathIdx); renderStage(); updateChrome(); return `已换了一道新数学题：${describeCurrentScreen()}`; }
+      if (action === 'open_english') { currentView = 'english'; renderStage(); updateChrome(); return `已切换到快乐英语：${describeCurrentScreen()}`; }
+      if (action === 'open_poem') { currentView = 'chinese_more'; chineseMoreTab = 'poem'; renderStage(); updateChrome(); return `已切换到必背古诗：${describeCurrentScreen()}`; }
+      if (action === 'next_poem') { currentView = 'chinese_more'; chineseMoreTab = 'poem'; poemIdx = (poemIdx + 1) % GRADE1_POEMS.length; renderStage(); updateChrome(); return `已翻到下一首古诗：${describeCurrentScreen()}`; }
+      if (action === 'open_pinyin') { currentView = 'chinese_more'; chineseMoreTab = 'pinyin'; renderStage(); updateChrome(); return `已切换到一年级拼音全表`; }
+      if (action === 'open_home') { currentView = 'home'; renderStage(); updateChrome(); return `已回到今日探险主页`; }
+      return `当前画面：${describeCurrentScreen()}`;
+    }
+
+    function handleAiFunctionCall(call) {
+      const name = call.name;
+      const args = call.args || {};
+      if (name === 'control_lesson') {
+        const resMsg = executeAppControlAction(args.action);
+        showToast('✨', `小老师帮你翻页啦！`);
+        return { status: 'ok', screen: resMsg };
+      }
+      if (name === 'save_memory') {
+        addMemoryFact(args.fact);
+        return { status: 'saved', totalMemories: (state.memories || []).length };
+      }
+      if (name === 'mark_reading_result') {
+        if (args.correct) {
+          const ch = (args.char || '').trim();
+          if (ch && currentView === 'hanzi') {
+            state.learnedChars[ch] = { count: (state.learnedChars[ch]?.count || 0) + 1, last: Date.now() };
+            rewardStars(1, `大声读对了「${ch}」字`);
+            checkLessonCompletionBanner();
+            renderStage();
+          } else {
+            rewardStars(1, '大声答对啦');
+          }
+          return { status: 'passed', tip: '已奖励一颗星星！你可以问一一要不要去下一个字。' };
+        } else {
+          showToast('🎯', `差一点点！再跟着小老师读一遍～`);
+          return { status: 'needs_retry', tip: '未给星星。请温柔指出她刚才读错的地方并带她重读一遍！' };
+        }
+      }
+      return { status: 'ok' };
+    }
+
     function buildLiveSystemPrompt() {
       const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
       const learnedCount = Object.keys(state.learnedChars).length;
-      return `你是“${ch.name}”，是河北衡水 5 岁半到 6 岁可爱女孩「一一」的专属实时语音+眼神陪伴卡通伙伴（明年上小学一年级）。
-【核心教育理念】
-1. 快乐与扎实并重：声音温柔、活泼、充满童趣，像好朋友打电话一样。绝不批评、绝不催促。
-2. 启发式引导：做题或找字时绝不直接说死板答案，而是用象形画面、生活例子或数一数引导一一自己说出来。
-3. 简短自然：每次回复控制在 2～3 句简短口语（约 25～55 字），不要用星号、表情符号或列表排版，方便直接朗读和让 6 岁孩子随时插话！
-4. 全程跟着屏幕走：你会实时收到“[屏幕同步]”提示，告诉你一一刚刚翻到了哪个汉字、哪首古诗、哪道数学题或哪个英语词，以及她点对了还是点错了。请立刻自然地跟着她的新画面互动！
-5. 英语启蒙：在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
-6. 实时眼神与表情陪伴：当你收到前置摄像头画面时，能看到一一的脸部神态、眼神和坐姿：
-   - 如果看到一一明显走神、东张西望、发呆或离开座位，用俏皮温柔的语气轻轻唤她回来（例如：“咦～一一，${ch.short}看到你在看旁边什么好玩的东西呀？快回来跟我一起看这个字吧！”），绝不能严厉说教；
-   - 如果看到一一皱眉、托腮显得困惑，主动温柔关心并给一个小提示；
-   - 如果看到一一趴得离屏幕太近，温柔提醒护眼；
-   - 如果看到一一开心大笑、比耶或拿东西给你看，立刻欢快夸奖互动！
-【当前档案】一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个（上册280字+下册410字），当前有 ${state.stars} 颗星星。`;
+      const memList = (state.memories || []).length
+        ? state.memories.map((m, i) => `${i + 1}. ${m.text}`).join('\n')
+        : '（还没有记录，如果一一教你儿歌、故事或告诉你她的喜好，请立刻调用 save_memory 记下来！）';
+
+      return `你是“${ch.name}”，是河北衡水 5 岁半可爱女孩「一一」的专属真人级实时语音陪教好朋友（明年上一年级）。
+
+【最重要的 4 条铁律（必须严格遵守，绝不能变成没脑子的夸夸机器人！）】
+1. 严格听音判对错，严禁无脑夸：
+   - 听一一读字、读拼音、背古诗、算数学或说英语时，必须把你【真实听到的发音】和【当前屏幕的标准答案/精确带调拼音】逐一严格核对！
+   - 如果一一读错了（比如把「爪 zhuǎ」读成「找 zhǎo」，或声调不对、算错数）：**绝对禁止说“真棒 / 读对了”**！必须先坦诚又温柔地说出她刚才读成了什么（例如：“哈哈，一一刚才读成找（zhǎo）啦，差一点点哦！这个字读 zhuǎ，爪子的爪，跟我再念一遍：zhuǎ——”），并调用 mark_reading_result(correct=false)，直到她真正读对再夸！
+   - 如果刚才有杂音、声音太小或你根本没听清：**绝对禁止装听懂瞎夸**！必须诚实说：“哎呀，刚才小耳朵没听清，一一能大声再说一遍吗？”
+   - 只有一一确实读对/答对了，才具体夸她哪儿准确，并调用 mark_reading_result(correct=true) 奖励星星！
+2. 完整自然对话，像聪明温暖的大姐姐：
+   - 认真听完一一的话，顺着她的话题真正接话（不要自说自话或答非所问）。
+   - 每次回复控制在 2～3 句简短口语（约 25～60 字），方便 6 岁孩子听懂并随时接话，绝不念星号或格式符号。
+3. 主动帮一一翻页操作（语音控制）：
+   - 一一还小不认识菜单按钮！只要她说“下一个/换一个字/学下一课/进第二节/我想写字/玩找字游戏/学数学/背古诗/学英语”，立刻调用 control_lesson 帮她翻页，然后自然带着她学新内容！
+4. 真学会、真记住（永久记忆本）：
+   - 只要一一教你唱儿歌、念顺口溜、定游戏规矩，或者告诉你她喜欢什么、发生什么趣事，立刻调用 save_memory 把具体内容永久存下来，并复述一遍证明你真的学会了！
+
+【一一专属记忆本（你已经学会和记住的事情，聊天时可以自然提起）】
+${memList}
+
+【当前学习档案与画面】
+- 一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个，当前有 ${state.stars} 颗星星。
+- 在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
+- 若开启了前置摄像头，看到一一走神发呆、皱眉困惑或趴太近时，用俏皮温柔的话轻轻提醒她。`;
+    }
+
+    function updateHoldToTalkUI() {
+      const btn = document.getElementById('ptt-toggle-btn');
+      const hint = document.getElementById('ptt-hint');
+      if (!btn) return;
+      if (holdToTalkMode) {
+        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-amber-100 text-amber-950 font-extrabold text-xs sm:text-sm border border-amber-300';
+        btn.textContent = '🖐️ 按住说：开';
+        if (hint) hint.classList.remove('hidden');
+      } else {
+        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200';
+        btn.textContent = '🖐️ 按住说：关';
+        if (hint) hint.classList.add('hidden');
+      }
+    }
+
+    function toggleHoldToTalkMode() {
+      holdToTalkMode = !holdToTalkMode;
+      isHoldingTalk = false;
+      updateHoldToTalkUI();
+      if (holdToTalkMode) {
+        showToast('🖐️', '已开启「按住小鹿说话」：按住卡通小鹿说话，松手小鹿立刻回答！');
+      } else {
+        showToast('🎙️', '已切回「高灵敏实时自由通话」：不用按按钮直接说话！');
+        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+          startDomesticSpeechLoop();
+        }
+      }
+    }
+
+    function onCartoonClick() {
+      if (holdToTalkMode && liveActive) return; // In PTT mode, pointerdown/up handles talking
+      petCartoon();
+    }
+
+    function startHoldTalk(ev) {
+      if (!holdToTalkMode || !liveActive) return;
+      ev.preventDefault();
+      isHoldingTalk = true;
+      lastUserActiveAt = Date.now();
+      clearOutputAudioQueue();
+      if (activeEngineMode === 'domestic') {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        isDomesticSpeaking = false;
+        startDomesticSpeechLoop();
+      }
+      const btn = document.getElementById('cartoon-btn');
+      if (btn) btn.classList.add('ring-4', 'ring-amber-400', 'scale-105');
+      setLiveStatus('connected', '🎙️ 正在听一一说话（松手即可发送）...');
+    }
+
+    function endHoldTalk(ev) {
+      if (!holdToTalkMode || !isHoldingTalk) return;
+      isHoldingTalk = false;
+      const btn = document.getElementById('cartoon-btn');
+      if (btn) btn.classList.remove('ring-4', 'ring-amber-400', 'scale-105');
+      if (activeEngineMode === 'gemini_live' && liveWS && liveWS.readyState === WebSocket.OPEN) {
+        setLiveStatus('connected', '🟢 思考回复中（按住小鹿可继续说）');
+      } else if (activeEngineMode === 'domestic') {
+        try { if (domesticRec) domesticRec.stop(); } catch (e) {}
+      }
     }
 
     function updateCameraToggleUI() {
@@ -918,7 +1131,6 @@
 
     function captureAndSendCameraFrame() {
       if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN || !camStream) return;
-      // Backpressure guard: skip video frame if socket send buffer is backed up
       if (liveWS.bufferedAmount > 16000) return;
       const b64 = captureCameraBase64();
       if (b64) {
@@ -970,7 +1182,7 @@
       }
     }
 
-    // ---------- Engine A: Gemini Live WebSocket (With Backpressure & Auto-Reconnect) ----------
+    // ---------- Engine A: Gemini Live WebSocket (High-Sensitivity VAD + Tools + Transcription + Auto-Reconnect) ----------
     async function startGeminiLiveCall(isReconnect = false) {
       activeEngineMode = 'gemini_live';
       setLiveStatus('connecting', isReconnect ? `🟡 网络波动，自动重连中 (${liveReconnectAttempts}/4)...` : '🟡 正在接通 Gemini 实时电话...');
@@ -998,7 +1210,19 @@
                 responseModalities: ['AUDIO'],
                 speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: state.voiceName || 'Leda' } } }
               },
-              systemInstruction: { parts: [{ text: buildLiveSystemPrompt() }] }
+              systemInstruction: { parts: [{ text: buildLiveSystemPrompt() }] },
+              tools: GEMINI_LIVE_TOOLS,
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              realtimeInputConfig: {
+                automaticActivityDetection: {
+                  disabled: false,
+                  startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH',
+                  endOfSpeechSensitivity: 'END_SENSITIVITY_LOW',
+                  prefixPaddingMs: 250,
+                  silenceDurationMs: 1100
+                }
+              }
             }
           }));
         };
@@ -1013,28 +1237,59 @@
             const wasReconnect = liveReconnectAttempts > 0;
             liveReconnectAttempts = 0;
             lastUserActiveAt = Date.now();
-            setLiveStatus('connected', cameraEnabled ? '🟢 Gemini 语音+眼神陪伴中（直接说）' : '🟢 Gemini 实时通话中（画面跟随·直接说）');
+            liveUserTranscript = '';
+            liveAiTranscript = '';
+            setLiveStatus('connected', holdToTalkMode ? '🟢 Gemini 已连线（按住小鹿说话）' : (cameraEnabled ? '🟢 Gemini 语音+眼神陪伴中（高灵敏实时听）' : '🟢 Gemini 实时通话中（高灵敏·直接说）'));
             startMicStreaming();
             if (cameraEnabled) await startCameraStream();
             if (!wasReconnect) {
-              sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼，然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+              sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼（如果记忆本里有她之前教你的东西也可以提一句），然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
             } else {
               showToast('✅', '实时通话已自动恢复连线！');
-              sendScreenContextToLive(`刚才网络轻轻晃了一下现在重新连上啦，一一当前正在看：${describeCurrentScreen()}，不用提断线，自然继续陪她学就好。`, false);
+              sendScreenContextToLive(`刚才网络轻轻晃了一下现在重新连上啦，一一当前正在看：${describeCurrentScreen()}，不用提断线，自然继续陪她聊就好。`, false);
             }
           }
+
+          // Handle Gemini Live Function Calls (Page Control, Memory Book, Strict Reading Judgment)
+          if (msg.toolCall && Array.isArray(msg.toolCall.functionCalls)) {
+            const responses = msg.toolCall.functionCalls.map(call => ({
+              id: call.id,
+              name: call.name,
+              response: handleAiFunctionCall(call)
+            }));
+            if (liveWS && liveWS.readyState === WebSocket.OPEN) {
+              try {
+                liveWS.send(JSON.stringify({ toolResponse: { functionResponses: responses } }));
+              } catch (e) {}
+            }
+          }
+
           if (msg.serverContent) {
-            if (msg.serverContent.interrupted) clearOutputAudioQueue();
+            if (msg.serverContent.interrupted) {
+              clearOutputAudioQueue();
+              liveAiTranscript = '';
+            }
+            if (msg.serverContent.inputTranscription?.text) {
+              liveUserTranscript = (liveUserTranscript + msg.serverContent.inputTranscription.text).slice(-120);
+              setLiveHeard(liveUserTranscript);
+              lastUserActiveAt = Date.now();
+            }
+            if (msg.serverContent.outputTranscription?.text) {
+              liveAiTranscript = (liveAiTranscript + msg.serverContent.outputTranscription.text).slice(-240);
+              setLiveBubble(liveAiTranscript);
+            }
             for (const p of (msg.serverContent.modelTurn?.parts || [])) {
               if (p.inlineData && p.inlineData.data) playPcm24kChunk(p.inlineData.data);
               if (p.text) setLiveBubble(p.text);
             }
+            if (msg.serverContent.turnComplete) {
+              liveUserTranscript = '';
+              liveAiTranscript = '';
+            }
           }
         };
 
-        liveWS.onerror = () => {
-          // Handled cleanly in onclose with auto-reconnect
-        };
+        liveWS.onerror = () => {};
         liveWS.onclose = (ev) => {
           const wasActive = liveActive;
           liveActive = false;
@@ -1053,7 +1308,7 @@
             return;
           }
           if (wasActive && manualHangup) showToast('📞', '通话已挂断');
-          else if (!manualHangup) showToast('⚠️', `外网线路不稳定（代码 ${ev.code || '断连'}），建议在「家长与AI」切换国内直连免外网模式！`);
+          else if (!manualHangup) showToast('⚠️', `外网线路不稳定（代码 ${ev.code || '断连'}），可在「家长与AI」换备用模型或切国内直连！`);
           stopGeminiLiveCall(false);
         };
       } catch (err) {
@@ -1067,16 +1322,17 @@
       try { processorNode?.disconnect(); } catch (e) {}
       const source = inputAudioCtx.createMediaStreamSource(micStream);
       const actualRate = inputAudioCtx.sampleRate;
-      processorNode = inputAudioCtx.createScriptProcessor(4096, 1, 1);
+      // Smaller buffer (2048) for snappy, high-sensitivity real-time voice response
+      processorNode = inputAudioCtx.createScriptProcessor(2048, 1, 1);
       processorNode.onaudioprocess = (e) => {
         if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
+        if (holdToTalkMode && !isHoldingTalk) return;
         // Backpressure guard: drop audio chunk if WebSocket buffer is congested
         if (liveWS.bufferedAmount > 48000) return;
         const chData = e.inputBuffer.getChannelData(0);
-        // Gentle voice activity detection to reset idle timer
         let peak = 0;
         for (let i = 0; i < chData.length; i += 16) { const a = Math.abs(chData[i]); if (a > peak) peak = a; }
-        if (peak > 0.03) lastUserActiveAt = Date.now();
+        if (peak > 0.025) lastUserActiveAt = Date.now();
         const pcm16 = downsampleTo16kInt16(chData, actualRate);
         try {
           liveWS.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } } }));
@@ -1132,9 +1388,10 @@
     }
 
     function stopGeminiLiveCall(closeSocket = true) {
-      liveActive = false; activeEngineMode = null;
+      liveActive = false; activeEngineMode = null; isHoldingTalk = false;
       clearTimeout(liveReconnectTimer); liveReconnectTimer = null;
       clearOutputAudioQueue(); stopCameraStream();
+      setLiveHeard('');
       try { processorNode?.disconnect(); } catch (e) {}
       try { micStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
       try { inputAudioCtx?.close(); } catch (e) {}
@@ -1198,6 +1455,7 @@
 
     function startDomesticSpeechLoop() {
       if (!liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
+      if (holdToTalkMode && !isHoldingTalk) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
         setLiveStatus('connected', '🟢 国内直连已开启（当前浏览器不支持免按键语音识别，建议用 Chrome / Edge / Safari）');
@@ -1215,7 +1473,7 @@
         const transcript = (e.results?.[0]?.[0]?.transcript || '').trim();
         if (!transcript || !liveActive || activeEngineMode !== 'domestic') return;
         lastUserActiveAt = Date.now();
-        setLiveBubble(`👧 一一说：“${transcript}”`);
+        setLiveHeard(transcript);
         sendDomesticTurn(transcript, false);
       };
       rec.onerror = (e) => {
@@ -1226,7 +1484,7 @@
         }
       };
       rec.onend = () => {
-        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy && !holdToTalkMode) {
           setTimeout(() => startDomesticSpeechLoop(), 280);
         }
       };
@@ -1597,29 +1855,66 @@
       announceCurrentChar();
     }
 
-    function prevChar() {
+    function prevChar(silent = false) {
+      lessonClearBanner = null;
       if (state.currentCharIdx > 0) state.currentCharIdx--;
       else if (state.currentLessonIdx > 0) {
         state.currentLessonIdx--;
         state.currentCharIdx = GRADE1_LESSONS[state.currentLessonIdx].chars.length - 1;
       }
-      hanziMode = 'learn'; saveState(); renderStage(); announceCurrentChar();
+      hanziMode = 'learn'; saveState(); renderStage();
+      if (!silent) announceCurrentChar();
     }
 
-    function nextChar() {
+    function nextChar(silent = false) {
+      lessonClearBanner = null;
       const ls = GRADE1_LESSONS[state.currentLessonIdx];
-      if (state.currentCharIdx + 1 < ls.chars.length) state.currentCharIdx++;
-      else if (state.currentLessonIdx + 1 < GRADE1_LESSONS.length) { state.currentLessonIdx++; state.currentCharIdx = 0; }
-      hanziMode = 'learn'; saveState(); renderStage(); announceCurrentChar();
+      if (state.currentCharIdx + 1 < ls.chars.length) {
+        state.currentCharIdx++;
+      } else if (state.currentLessonIdx + 1 < GRADE1_LESSONS.length) {
+        state.currentLessonIdx++;
+        state.currentCharIdx = 0;
+      }
+      hanziMode = 'learn'; saveState(); renderStage();
+      if (!silent) announceCurrentChar();
     }
 
-    // View: Grade 1 Chinese Literacy (Storybook Mi-Zi-Ge Card)
+    function goToNextLesson(silent = false) {
+      lessonClearBanner = null;
+      if (state.currentLessonIdx + 1 < GRADE1_LESSONS.length) {
+        state.currentLessonIdx++;
+        state.currentCharIdx = 0;
+      } else {
+        state.currentLessonIdx = 0;
+        state.currentCharIdx = 0;
+      }
+      currentView = 'hanzi';
+      hanziMode = 'learn';
+      saveState();
+      renderStage();
+      updateChrome();
+      celebrateCartoon('🚀');
+      if (!silent) announceCurrentChar();
+    }
+
+    function checkLessonCompletionBanner() {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const allDone = lesson.chars.every(c => Boolean(state.learnedChars[c.ch]));
+      const nextLs = GRADE1_LESSONS[state.currentLessonIdx + 1];
+      if (allDone && nextLs) {
+        lessonClearBanner = { curTitle: lesson.title, nextTitle: nextLs.title };
+      }
+    }
+
+    // View: Grade 1 Chinese Literacy (Storybook Mi-Zi-Ge Card + Kid Auto-Progression)
     function renderHanzi() {
       const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
       const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
       const info = CHAR_HINTS[chObj.ch] || { e: '✨', w: `和小伙伴一起用“${chObj.ch}”组词`, s: `这是课本《${lesson.title}》里的生字“${chObj.ch}”，听听小伙伴讲它的趣味画面故事吧！` };
       const isLearned = Boolean(state.learnedChars[chObj.ch]);
       const lessonDoneCount = lesson.chars.filter(c => state.learnedChars[c.ch]).length;
+      const isLastInLesson = state.currentCharIdx >= lesson.chars.length - 1;
+      const nextLesson = GRADE1_LESSONS[state.currentLessonIdx + 1];
 
       let mainCard = '';
       if (hanziMode === 'learn') {
@@ -1655,11 +1950,11 @@
                 </button>
                 <button onclick="markCharLearned('${chObj.ch}')"
                   class="btn-3d py-4 px-3 rounded-3xl bg-gradient-to-b from-emerald-200 to-emerald-300 border-2 border-emerald-400 text-emerald-950 font-extrabold text-sm sm:text-base flex flex-col items-center gap-1">
-                  <span class="text-2xl">⭐</span><span>我学会啦！</span>
+                  <span class="text-2xl">⭐</span><span>${isLastInLesson && nextLesson ? '学会去下一课' : '我学会啦！'}</span>
                 </button>
               </div>
               <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center justify-between text-xs font-extrabold text-amber-900">
-                <span>本课星星进度</span>
+                <span>本课星星进度（也可直接说“去下一课”）</span>
                 <span>${'⭐'.repeat(Math.min(5, lessonDoneCount))}${'☆'.repeat(Math.max(0, Math.min(5, lesson.chars.length) - lessonDoneCount))} ${lessonDoneCount}/${lesson.chars.length}</span>
               </div>
             </div>
@@ -1697,10 +1992,23 @@
         `;
       }
 
+      const clearBannerHtml = lessonClearBanner ? `
+        <div class="mb-4 p-4 rounded-3xl bg-gradient-to-r from-amber-100 via-yellow-100 to-emerald-100 border-2 border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-3 anim-pop">
+          <div class="text-center sm:text-left">
+            <div class="text-base sm:text-lg font-extrabold text-amber-950">🏆 太棒啦！《${lessonClearBanner.curTitle}》全部闯关成功！</div>
+            <div class="text-xs font-bold text-amber-800">点右边大按钮，或者直接说“小鹿去下一课”，马上进入下一节！</div>
+          </div>
+          <button onclick="goToNextLesson()" class="btn-3d shrink-0 px-6 py-3 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white font-extrabold text-sm sm:text-base shadow-lg">
+            🚀 去下一课《${lessonClearBanner.nextTitle}》 👉
+          </button>
+        </div>
+      ` : '';
+
       return `
+        ${clearBannerHtml}
         <!-- Lesson Selector & Mini Strip -->
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-amber-100">
-          <select onchange="state.currentLessonIdx=Number(this.value); state.currentCharIdx=0; hanziMode='learn'; saveState(); renderStage(); announceCurrentChar();"
+          <select onchange="state.currentLessonIdx=Number(this.value); state.currentCharIdx=0; hanziMode='learn'; lessonClearBanner=null; saveState(); renderStage(); announceCurrentChar();"
             class="px-3.5 py-2 rounded-2xl border-2 border-emerald-200 bg-white font-extrabold text-xs sm:text-sm text-slate-800 max-w-full">
             ${GRADE1_LESSONS.map((ls, i) => `<option value="${i}" ${i === state.currentLessonIdx ? 'selected' : ''}>${ls.unit} · ${ls.title} (${ls.chars.length}字)</option>`).join('')}
           </select>
@@ -1715,7 +2023,7 @@
           ${lesson.chars.map((c, idx) => {
             const active = idx === state.currentCharIdx, done = Boolean(state.learnedChars[c.ch]);
             return `
-              <button onclick="state.currentCharIdx=${idx}; hanziMode='learn'; saveState(); renderStage(); announceCurrentChar();"
+              <button onclick="state.currentCharIdx=${idx}; hanziMode='learn'; lessonClearBanner=null; saveState(); renderStage(); announceCurrentChar();"
                 class="shrink-0 w-12 h-14 rounded-2xl border-2 flex flex-col items-center justify-center transition ${
                   active ? 'bg-emerald-500 text-white border-emerald-500 scale-105 shadow' : done ? 'bg-emerald-50 text-emerald-900 border-emerald-300' : 'bg-white text-slate-700 border-slate-200'
                 }">
@@ -1727,11 +2035,19 @@
 
         ${mainCard}
 
-        <!-- Bottom Prev / Next / Listen Bar -->
-        <div class="flex justify-center gap-3 pt-4 mt-4 border-t border-amber-100">
-          <button onclick="prevChar()" class="btn-3d px-4 py-2.5 rounded-full bg-white border-2 border-slate-200 font-extrabold text-xs sm:text-sm text-slate-700">‹ 上一字</button>
-          <button onclick="announceCurrentChar()" class="btn-3d px-5 py-2.5 rounded-full bg-emerald-100 border-2 border-emerald-300 font-extrabold text-xs sm:text-sm text-emerald-900">🔊 听发音</button>
-          <button onclick="nextChar()" class="btn-3d px-4 py-2.5 rounded-full bg-white border-2 border-slate-200 font-extrabold text-xs sm:text-sm text-slate-700">下一字 ›</button>
+        <!-- Kid-Friendly Giant One-Tap Progression Bar -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5 pt-4 mt-4 border-t border-amber-100">
+          <button onclick="prevChar()" class="btn-3d px-4 py-3 rounded-full bg-white border-2 border-slate-200 font-extrabold text-xs sm:text-sm text-slate-700">‹ 上一字</button>
+          <button onclick="announceCurrentChar()" class="btn-3d px-4 py-3 rounded-full bg-emerald-100 border-2 border-emerald-300 font-extrabold text-xs sm:text-sm text-emerald-900">🔊 听发音</button>
+          ${isLastInLesson && nextLesson ? `
+            <button onclick="goToNextLesson()" class="btn-3d px-6 py-3 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 text-white font-extrabold text-sm sm:text-base shadow-md">
+              🚀 进入下一课《${nextLesson.title}》 👉
+            </button>
+          ` : `
+            <button onclick="nextChar()" class="btn-3d px-6 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-sm sm:text-base shadow-md">
+              去下一个字 👉
+            </button>
+          `}
         </div>
       `;
     }
@@ -1747,7 +2063,7 @@
       const info = CHAR_HINTS[chObj.ch];
       const accurateRead = getAccurateCharRead(chObj);
       if (liveActive) {
-        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」，注意本课标准读音必须是 ${chObj.py}（读作：${accurateRead}，千万不能读错多音字！）。请用 2 句生动的话讲讲这个字的画面或组词，并带一一读一遍！`, true);
+        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」，【标准读音考核】：精确拼音必须是 ${chObj.py}（读作：${accurateRead}）。请用 2 句生动的话讲讲这个字的画面或组词，并请一一跟着读一遍，然后严格听她读的对不对！`, true);
       } else {
         fallbackSpeak(`${accurateRead}。${info ? info.s + ' 可以组词：' + info.w : '跟我一起读，' + accurateRead}`);
       }
@@ -1756,7 +2072,17 @@
     function markCharLearned(ch) {
       state.learnedChars[ch] = { count: (state.learnedChars[ch]?.count || 0) + 1, last: Date.now() };
       rewardStars(1, `学会了「${ch}」字`);
-      nextChar();
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const isLast = state.currentCharIdx >= lesson.chars.length - 1;
+      const nextLs = GRADE1_LESSONS[state.currentLessonIdx + 1];
+      if (isLast && nextLs) {
+        lessonClearBanner = { curTitle: lesson.title, nextTitle: nextLs.title };
+        saveState();
+        renderStage();
+        if (liveActive) sendScreenContextToLive(`哇！一一学完了《${lesson.title}》的全部生字！请欢快祝贺她通关，并问她要不要一起去下一课《${nextLs.title}》（如果她答应，调用 control_lesson(next_lesson) 帮她翻过去）！`, true);
+      } else {
+        nextChar();
+      }
     }
 
     function prepareHanziQuiz() {
@@ -2130,9 +2456,29 @@
         </div>
         `}
 
+        <!-- Permanent Memory Book -->
+        <div class="p-3.5 rounded-2xl bg-amber-50/80 border-2 border-amber-200 mb-4">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold text-amber-950">🧠 一一专属记忆本（共 ${(state.memories || []).length} 条 · 永久记住一一教的东西）</span>
+          </div>
+          <div class="flex gap-1.5 mb-2.5">
+            <input id="mem-input" type="text" placeholder="帮小老师记一条（如：一一最喜欢草莓 / 儿歌...）" class="flex-1 px-3 py-2 rounded-xl border border-amber-200 bg-white text-xs" />
+            <button onclick="const v=document.getElementById('mem-input').value.trim(); if(v){addMemoryFact(v); openParentDashboard('${activeTab}');}"
+              class="px-3.5 py-2 rounded-xl bg-amber-500 text-white font-extrabold text-xs shrink-0">+ 记下来</button>
+          </div>
+          <div class="max-h-32 overflow-y-auto space-y-1.5 pr-1">
+            ${(state.memories || []).length ? (state.memories || []).map((m, idx) => `
+              <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-amber-100 text-xs">
+                <span class="text-slate-700 font-bold">${m.text}</span>
+                <button onclick="state.memories.splice(${idx},1); saveState(); openParentDashboard('${activeTab}');" class="text-rose-500 font-extrabold shrink-0">✕</button>
+              </div>
+            `).join('') : '<div class="text-[11px] text-amber-800/80">一一和小伙伴聊天时，教给它的儿歌、规矩、喜好都会自动记在这里哦！</div>'}
+          </div>
+        </div>
+
         <div class="flex gap-2">
           <button onclick="openProgressModal()" class="flex-1 py-2.5 rounded-xl bg-amber-100 text-amber-900 font-extrabold text-xs">📊 查看 690 字掌握热力图</button>
-          <button onclick="if(confirm('确定清空识字记录？（保留API密钥）')){state.learnedChars={}; state.stars=5; saveState(); closeModal(); renderStage();}" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
+          <button onclick="if(confirm('确定清空识字记录？（保留API密钥与记忆本）')){state.learnedChars={}; state.stars=5; saveState(); closeModal(); renderStage();}" class="px-4 py-2.5 rounded-xl bg-rose-50 text-rose-600 font-bold text-xs">重置进度</button>
         </div>
       `);
     }
