@@ -8,6 +8,7 @@
   <meta name="apple-mobile-web-app-title" content="一一的奇幻课堂" />
   <title>一一的奇幻课堂 · AI 实时语音陪教</title>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js"></script>
   <style>
     @keyframes floatSoft { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-6px); } }
     @keyframes happyJump { 0%, 100% { transform: translateY(0) scale(1); } 30% { transform: translateY(-16px) scale(1.06); } 65% { transform: translateY(-4px) scale(0.98); } }
@@ -37,6 +38,13 @@
         linear-gradient(to bottom, transparent 49.3%, rgba(239, 68, 68, 0.35) 49.3%, rgba(239, 68, 68, 0.35) 50.7%, transparent 50.7%),
         linear-gradient(45deg, transparent 49.5%, rgba(239, 68, 68, 0.2) 49.5%, rgba(239, 68, 68, 0.2) 50.5%, transparent 50.5%),
         linear-gradient(-45deg, transparent 49.5%, rgba(239, 68, 68, 0.2) 49.5%, rgba(239, 68, 68, 0.2) 50.5%, transparent 50.5%);
+    }
+    /* Lock touch scrolling inside writing pad on phones, iPads, and Windows touchscreen laptops */
+    #hanzi-writer-box, #hanzi-writer-box svg, #write-canvas {
+      touch-action: none !important;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
     }
     /* Tactile storybook buttons */
     .btn-3d {
@@ -861,50 +869,85 @@
       bar.classList.remove('hidden');
     }
 
-    // Gemini Live Real-Time Function Declarations (Voice Page Control + Memory + Strict Judgment)
-    const GEMINI_LIVE_TOOLS = [{
-      functionDeclarations: [
-        {
-          name: 'control_lesson',
-          description: '帮5岁半的一一直接操作屏幕翻页、切换下一字、进入下一课或切换学科板块。只要一一说“下一个字/下一课/第二节/换一个/学数学/背古诗/学英语/拼音/我要写字/玩找字游戏”，立刻调用本工具！',
-          parameters: {
-            type: 'OBJECT',
-            properties: {
-              action: {
-                type: 'STRING',
-                enum: ['next_char', 'prev_char', 'next_lesson', 'prev_lesson', 'open_write', 'open_quiz', 'open_learn', 'open_math', 'open_english', 'open_poem', 'open_pinyin', 'open_home', 'next_math', 'next_poem'],
-                description: '要执行的屏幕操作'
-              }
-            },
-            required: ['action']
+    // Gemini Live Real-Time Tools: Live Google Search Grounding + Function Calling
+    const GEMINI_LIVE_TOOLS = [
+      { googleSearch: {} },
+      {
+        functionDeclarations: [
+          {
+            name: 'control_lesson',
+            description: '帮5岁半的一一直接操作屏幕翻页、切换下一字、进入下一课或切换学科板块。只要一一说“下一个字/下一课/第二节/换一个/学数学/背古诗/学英语/拼音/我要写字/玩找字游戏”，立刻调用本工具！',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                action: {
+                  type: 'STRING',
+                  enum: ['next_char', 'prev_char', 'next_lesson', 'prev_lesson', 'open_write', 'open_quiz', 'open_learn', 'open_math', 'open_english', 'open_poem', 'open_pinyin', 'open_home', 'next_math', 'next_poem'],
+                  description: '要执行的屏幕操作'
+                }
+              },
+              required: ['action']
+            }
+          },
+          {
+            name: 'save_memory',
+            description: '把一一教你的新东西（如儿歌、顺口溜、游戏规则、故事）或她分享的个人喜好、朋友、生活趣事永久记进「一一专属记忆本」，下次聊天也能记住！',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                fact: { type: 'STRING', description: '要永久记住的一句话内容（包含具体细节，如儿歌歌词或喜好）' }
+              },
+              required: ['fact']
+            }
+          },
+          {
+            name: 'mark_reading_result',
+            description: '当你听完一一朗读当前生字/拼音/英文或回答问题后，记录她的真实对错结果。必须诚实判定：读错了或没听清时绝对不能传 true！',
+            parameters: {
+              type: 'OBJECT',
+              properties: {
+                char: { type: 'STRING', description: '当前考核的汉字或单词' },
+                correct: { type: 'BOOLEAN', description: 'true=确实读对/答对了；false=读错/答错/没听清' },
+                heard: { type: 'STRING', description: '你实际听到一一说的内容' }
+              },
+              required: ['char', 'correct']
+            }
           }
-        },
-        {
-          name: 'save_memory',
-          description: '把一一教你的新东西（如儿歌、顺口溜、游戏规则、故事）或她分享的个人喜好、朋友、生活趣事永久记进「一一专属记忆本」，下次聊天也能记住！',
-          parameters: {
-            type: 'OBJECT',
-            properties: {
-              fact: { type: 'STRING', description: '要永久记住的一句话内容（包含具体细节，如儿歌歌词或喜好）' }
-            },
-            required: ['fact']
-          }
-        },
-        {
-          name: 'mark_reading_result',
-          description: '当你听完一一朗读当前生字/拼音/英文或回答问题后，记录她的真实对错结果。必须诚实判定：读错了或没听清时绝对不能传 true！',
-          parameters: {
-            type: 'OBJECT',
-            properties: {
-              char: { type: 'STRING', description: '当前考核的汉字或单词' },
-              correct: { type: 'BOOLEAN', description: 'true=确实读对/答对了；false=读错/答错/没听清' },
-              heard: { type: 'STRING', description: '你实际听到一一说的内容' }
-            },
-            required: ['char', 'correct']
-          }
+        ]
+      }
+    ];
+
+    let lastVoiceCmdAt = 0;
+    function tryHandleVoiceCommand(text) {
+      const t = (text || '').trim();
+      if (!t || Date.now() - lastVoiceCmdAt < 1800) return false;
+      let action = null;
+      if (/(下一课|下一节|第二节|去下课|下一关)/.test(t)) action = 'next_lesson';
+      else if (/(上一课|上一节)/.test(t)) action = 'prev_lesson';
+      else if (/(下一个字|下个字|换一个字|下一个|换一个)/.test(t)) action = 'next_char';
+      else if (/(上一个字|上个字|回去|上一个)/.test(t)) action = 'prev_char';
+      else if (/(写字|练字|描红|怎么写|教我写)/.test(t)) action = 'open_write';
+      else if (/(找字|寻字|玩游戏)/.test(t)) action = 'open_quiz';
+      else if (/(学数学|做数学|算术|数学题)/.test(t)) action = 'open_math';
+      else if (/(学英语|说英语|英文)/.test(t)) action = 'open_english';
+      else if (/(背古诗|读古诗|古诗)/.test(t)) action = 'open_poem';
+      else if (/(学拼音|读拼音|拼音表)/.test(t)) action = 'open_pinyin';
+      else if (/(看笔顺|笔顺动画|示范写)/.test(t) && currentView === 'hanzi' && hanziMode === 'write') {
+        lastVoiceCmdAt = Date.now();
+        playStrokeAnimationWithVoice();
+        return true;
+      }
+      if (action) {
+        lastVoiceCmdAt = Date.now();
+        const msg = executeAppControlAction(action);
+        showToast('✨', '听懂啦！已帮一一切换画面～');
+        if (liveActive && activeEngineMode === 'gemini_live' && liveWS && liveWS.readyState === WebSocket.OPEN) {
+          sendScreenContextToLive(`已按一一要求完成切换：${msg}。请自然衔接新画面继续陪她！`, false);
         }
-      ]
-    }];
+        return true;
+      }
+      return false;
+    }
 
     function executeAppControlAction(action) {
       if (action === 'next_char') { nextChar(true); return `已翻到下一个字：${describeCurrentScreen()}`; }
@@ -1273,6 +1316,7 @@ ${memList}
               liveUserTranscript = (liveUserTranscript + msg.serverContent.inputTranscription.text).slice(-120);
               setLiveHeard(liveUserTranscript);
               lastUserActiveAt = Date.now();
+              tryHandleVoiceCommand(liveUserTranscript);
             }
             if (msg.serverContent.outputTranscription?.text) {
               liveAiTranscript = (liveAiTranscript + msg.serverContent.outputTranscription.text).slice(-240);
@@ -1283,6 +1327,7 @@ ${memList}
               if (p.text) setLiveBubble(p.text);
             }
             if (msg.serverContent.turnComplete) {
+              if (liveUserTranscript) tryHandleVoiceCommand(liveUserTranscript);
               liveUserTranscript = '';
               liveAiTranscript = '';
             }
@@ -1322,12 +1367,10 @@ ${memList}
       try { processorNode?.disconnect(); } catch (e) {}
       const source = inputAudioCtx.createMediaStreamSource(micStream);
       const actualRate = inputAudioCtx.sampleRate;
-      // Smaller buffer (2048) for snappy, high-sensitivity real-time voice response
       processorNode = inputAudioCtx.createScriptProcessor(2048, 1, 1);
       processorNode.onaudioprocess = (e) => {
         if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
         if (holdToTalkMode && !isHoldingTalk) return;
-        // Backpressure guard: drop audio chunk if WebSocket buffer is congested
         if (liveWS.bufferedAmount > 48000) return;
         const chData = e.inputBuffer.getChannelData(0);
         let peak = 0;
@@ -1338,8 +1381,12 @@ ${memList}
           liveWS.send(JSON.stringify({ realtimeInput: { audio: { mimeType: 'audio/pcm;rate=16000', data: int16ToBase64(pcm16) } } }));
         } catch (err) {}
       };
+      // Connect through a zero-gain node so onaudioprocess runs with ZERO speaker loopback echo!
+      const silentGain = inputAudioCtx.createGain();
+      silentGain.gain.value = 0;
       source.connect(processorNode);
-      processorNode.connect(inputAudioCtx.destination);
+      processorNode.connect(silentGain);
+      silentGain.connect(inputAudioCtx.destination);
     }
 
     function downsampleTo16kInt16(float32, srcRate) {
@@ -1348,8 +1395,22 @@ ${memList}
         for (let i = 0; i < float32.length; i++) { const s = Math.max(-1, Math.min(1, float32[i])); out[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
         return out;
       }
-      const ratio = srcRate / 16000, newLen = Math.round(float32.length / ratio), out = new Int16Array(newLen);
-      for (let i = 0; i < newLen; i++) { const idx = Math.min(float32.length - 1, Math.floor(i * ratio)); const s = Math.max(-1, Math.min(1, float32[idx])); out[i] = s < 0 ? s * 0x8000 : s * 0x7fff; }
+      // Smooth box-averaging downsampling to keep 6-year-old child's voice crisp without aliasing
+      const ratio = srcRate / 16000;
+      const newLen = Math.floor(float32.length / ratio);
+      const out = new Int16Array(newLen);
+      let offsetBuffer = 0;
+      for (let i = 0; i < newLen; i++) {
+        const nextOffsetBuffer = Math.round((i + 1) * ratio);
+        let accum = 0, count = 0;
+        for (let j = offsetBuffer; j < nextOffsetBuffer && j < float32.length; j++) {
+          accum += float32[j];
+          count++;
+        }
+        const s = Math.max(-1, Math.min(1, count > 0 ? accum / count : 0));
+        out[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        offsetBuffer = nextOffsetBuffer;
+      }
       return out;
     }
 
@@ -1474,6 +1535,7 @@ ${memList}
         if (!transcript || !liveActive || activeEngineMode !== 'domestic') return;
         lastUserActiveAt = Date.now();
         setLiveHeard(transcript);
+        tryHandleVoiceCommand(transcript);
         sendDomesticTurn(transcript, false);
       };
       rec.onerror = (e) => {
@@ -1961,17 +2023,41 @@ ${memList}
           </div>
         `;
       } else if (hanziMode === 'write') {
+        const accurateRead = getAccurateCharRead(chObj);
         mainCard = `
-          <div class="text-center py-2">
-            <p class="text-sm font-bold text-slate-600 mb-3">用小手指在米字格里照着 <strong>「${chObj.ch}（${chObj.py}）」</strong> 描一描吧！</p>
-            <div class="relative mx-auto w-64 h-64 sm:w-72 sm:h-72 rounded-3xl mizi-grid border-4 border-rose-300 shadow-inner overflow-hidden touch-none">
-              <div class="absolute inset-0 flex items-center justify-center text-[190px] font-extrabold text-rose-200/75 select-none pointer-events-none leading-none">${chObj.ch}</div>
-              <canvas id="write-canvas" width="288" height="288" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+          <div class="text-center py-2 space-y-3">
+            <!-- Big Pinyin Header right above the writing character -->
+            <div class="flex flex-col items-center justify-center gap-1">
+              <button onclick="fallbackSpeak('${accurateRead}')" title="点一下听读音"
+                class="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-rose-50 border-2 border-rose-200 hover:bg-rose-100 transition">
+                <span class="text-3xl sm:text-4xl font-extrabold text-rose-600 tracking-wide">${chObj.py}</span>
+                <span class="text-lg">🔊</span>
+              </button>
+              <span class="text-xs font-bold text-slate-500">支持手机手指 / 电脑鼠标直接描红 · 自动检查笔顺对错！</span>
             </div>
-            <div class="flex justify-center gap-2.5 mt-4">
-              <button onclick="clearWriteCanvas()" class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm">🧹 擦掉重写</button>
-              <button onclick="rewardStars(1, '描红写了「${chObj.ch}」字'); if(liveActive) sendScreenContextToLive('一一刚刚用小手指认真描红写了汉字「${chObj.ch}」，请狠狠表扬她！', true); hanziMode='quiz'; prepareHanziQuiz(); renderStage();"
-                class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-sm">✅ 写好啦！去玩寻字游戏 →</button>
+
+            <!-- Live Stroke-Order Feedback Banner -->
+            <div id="write-feedback-bar" class="max-w-md mx-auto px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-950 font-extrabold text-xs sm:text-sm transition-all">
+              ✍️ 正在加载「${chObj.ch}」的标准笔顺，准备用手指一笔一画写吧！
+            </div>
+
+            <!-- Interactive Mi-Zi-Ge Stroke-Order Pad (HanziWriter + Offline Canvas Fallback) -->
+            <div class="relative mx-auto w-[268px] h-[268px] sm:w-[296px] sm:h-[296px] rounded-3xl mizi-grid border-4 border-rose-300 shadow-inner overflow-hidden touch-none bg-white/80 flex items-center justify-center">
+              <div id="hanzi-writer-box" class="w-full h-full flex items-center justify-center touch-none cursor-crosshair"></div>
+              <div id="write-fallback-wrap" class="hidden absolute inset-0">
+                <div class="absolute inset-0 flex items-center justify-center text-[190px] font-extrabold text-rose-200/75 select-none pointer-events-none leading-none">${chObj.ch}</div>
+                <canvas id="write-canvas" width="288" height="288" class="relative z-10 w-full h-full cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <!-- Visual Step-by-Step Stroke Order Guide Strip -->
+            <div id="stroke-guide-strip" class="flex flex-wrap items-center justify-center gap-1.5 max-w-lg mx-auto min-h-[28px]"></div>
+
+            <!-- Tactile Action Buttons -->
+            <div class="flex flex-wrap justify-center gap-2 pt-1">
+              <button onclick="playStrokeAnimationWithVoice()" class="btn-3d px-4 py-2.5 rounded-2xl bg-sky-100 border-2 border-sky-300 text-sky-900 font-extrabold text-xs sm:text-sm">🎬 看笔顺动画（带讲解）</button>
+              <button onclick="restartStrokePractice()" class="btn-3d px-4 py-2.5 rounded-2xl bg-slate-100 border-2 border-slate-200 text-slate-700 font-extrabold text-xs sm:text-sm">🔄 重新练写</button>
+              <button onclick="hanziMode='quiz'; prepareHanziQuiz(); renderStage();" class="btn-3d px-5 py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs sm:text-sm">🔎 去玩寻字游戏 →</button>
             </div>
           </div>
         `;
@@ -2109,7 +2195,280 @@ ${memList}
       }
     }
 
+    let activeHanziWriter = null;
+    let activeStrokeNames = [];
+    let activeWriteCharObj = null;
+    let lastMistakeSpeakAt = 0;
+
+    function playStrokeTone(type = 'ok') {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain); gain.connect(ctx.destination);
+        const now = ctx.currentTime;
+        if (type === 'ok') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.24);
+        } else if (type === 'err') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(190, now + 0.18);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.24);
+        } else {
+          // Win fanfare chord
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'sine'; o.connect(g); g.connect(ctx.destination);
+            o.frequency.setValueAtTime(freq, now + idx * 0.08);
+            g.gain.setValueAtTime(0.14, now + idx * 0.08);
+            g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.3);
+            o.start(now + idx * 0.08); o.stop(now + idx * 0.08 + 0.32);
+          });
+        }
+        setTimeout(() => { try { ctx.close(); } catch (e) {} }, 900);
+      } catch (e) {}
+    }
+
+    // Classify Chinese stroke name & kid-friendly direction from MakeMeAHanzi median points (Y+ is UP)
+    function classifyStrokeFromMedian(median) {
+      if (!Array.isArray(median) || median.length < 2) return { short: '笔画', full: '跟着亮起的红线写' };
+      const p0 = median[0], pEnd = median[median.length - 1];
+      const dx = pEnd[0] - p0[0], dy = pEnd[1] - p0[1];
+      const len = Math.hypot(dx, dy);
+
+      // Check for major corner/turn (e.g., 横折, 竖折, 竖弯钩)
+      if (median.length >= 3) {
+        let maxDev = 0, cornerIdx = -1;
+        for (let i = 1; i < median.length - 1; i++) {
+          const v1x = median[i][0] - p0[0], v1y = median[i][1] - p0[1];
+          const v2x = pEnd[0] - median[i][0], v2y = pEnd[1] - median[i][1];
+          const l1 = Math.hypot(v1x, v1y), l2 = Math.hypot(v2x, v2y);
+          if (l1 > 70 && l2 > 70) {
+            const cos = (v1x * v2x + v1y * v2y) / (l1 * l2);
+            if (cos < 0.35 && (1 - cos) > maxDev) { maxDev = 1 - cos; cornerIdx = i; }
+          }
+        }
+        if (cornerIdx > 0) {
+          const pm = median[cornerIdx];
+          const dx1 = pm[0] - p0[0], dy1 = pm[1] - p0[1];
+          const dx2 = pEnd[0] - pm[0], dy2 = pEnd[1] - pm[1];
+          if (dx1 > 50 && Math.abs(dy1) < dx1 * 0.8 && dy2 < -50) return { short: '横折', full: '横折（先向右画横，再向下拐）' };
+          if (dy1 < -50 && Math.abs(dx1) < Math.abs(dy1) * 0.8 && dx2 > 50) return { short: '竖折', full: '竖折（先向下画竖，再向右拐）' };
+          if (dx1 < -40 && dy1 < -40 && dx2 > 40) return { short: '撇折', full: '撇折（先向左下撇，再向右拐）' };
+          return { short: '折笔', full: '折笔（注意中间转弯，一笔写完）' };
+        }
+      }
+
+      const angle = Math.atan2(dy, dx) * 180 / Math.PI; // 0=right, -90=down, -135=down-left, -45=down-right, +35=up-right
+      if (len < 135 && dy < -20 && dx > 10) return { short: '点', full: '点（从左上轻轻往右下一点）' };
+      if (angle > -28 && angle <= 25) return { short: '横', full: '横（从左往右画平）' };
+      if (angle > 25 && angle < 75) return { short: '提', full: '提（从左下往右上挑起）' };
+      if (angle >= -112 && angle <= -68) return { short: '竖', full: '竖（从上往下画直）' };
+      if (angle < -112 && angle >= -170) return { short: '撇', full: '撇（从右上往左下弯弯撇出）' };
+      if (angle > -68 && angle <= -28) return { short: '捺', full: '捺（从左上往右下舒展滑下）' };
+      return { short: '笔画', full: '跟着红色提示笔画写' };
+    }
+
+    function setWriteFeedback(html, style = 'amber') {
+      const el = document.getElementById('write-feedback-bar');
+      if (!el) return;
+      const styles = {
+        amber: 'bg-amber-50 border-amber-200 text-amber-950',
+        green: 'bg-emerald-50 border-emerald-300 text-emerald-900',
+        rose:  'bg-rose-50 border-rose-300 text-rose-900'
+      };
+      el.className = `max-w-md mx-auto px-4 py-2 rounded-2xl border-2 font-extrabold text-xs sm:text-sm transition-all ${styles[style] || styles.amber}`;
+      el.innerHTML = html;
+    }
+
+    function renderStrokeGuideStrip(currentIdx = 0) {
+      const el = document.getElementById('stroke-guide-strip');
+      if (!el || !activeStrokeNames.length) return;
+      el.innerHTML = activeStrokeNames.map((st, i) => {
+        const done = i < currentIdx;
+        const cur = i === currentIdx;
+        return `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold border transition ${
+          done ? 'bg-emerald-100 border-emerald-300 text-emerald-800'
+               : cur ? 'bg-rose-500 border-rose-500 text-white scale-105 shadow-sm'
+               : 'bg-slate-50 border-slate-200 text-slate-500'
+        }">${i + 1}.${st.short}${done ? '✓' : ''}</span>`;
+      }).join('');
+    }
+
     function initWriteCanvas() {
+      const lesson = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
+      const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
+      activeWriteCharObj = chObj;
+      activeStrokeNames = [];
+      if (activeHanziWriter) {
+        try { activeHanziWriter.cancelQuiz(); } catch (e) {}
+        activeHanziWriter = null;
+      }
+      const box = document.getElementById('hanzi-writer-box');
+      if (!box) return;
+      box.innerHTML = '';
+
+      if (typeof HanziWriter === 'undefined') {
+        initFallbackCanvas();
+        return;
+      }
+
+      const size = Math.min(280, Math.max(248, box.clientWidth || 268));
+      try {
+        activeHanziWriter = HanziWriter.create('hanzi-writer-box', chObj.ch, {
+          width: size,
+          height: size,
+          padding: 16,
+          showOutline: true,
+          showCharacter: false,
+          strokeColor: '#0f172a',
+          radicalColor: '#e11d48',
+          outlineColor: '#fda4af',
+          drawingColor: '#e11d48',
+          drawingWidth: 26,
+          highlightColor: '#f59e0b',
+          highlightCompleteColor: '#10b981',
+          strokeAnimationSpeed: 0.9,
+          delayBetweenStrokes: 420,
+          showHintAfterMisses: 1,
+          acceptBackwardsStrokes: false,
+          charDataLoader: (char, onComplete, onError) => {
+            const u1 = `https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/${encodeURIComponent(char)}.json`;
+            const u2 = `https://unpkg.com/hanzi-writer-data@2.0/${encodeURIComponent(char)}.json`;
+            fetch(u1).then(r => r.ok ? r.json() : Promise.reject()).catch(() => fetch(u2).then(r => r.ok ? r.json() : Promise.reject()))
+              .then(data => onComplete(data))
+              .catch(err => onError && onError(err));
+          },
+          onLoadCharDataSuccess: (charData) => {
+            activeStrokeNames = (charData.medians || []).map(m => classifyStrokeFromMedian(m));
+            renderStrokeGuideStrip(0);
+            const first = activeStrokeNames[0] || { full: '第一笔' };
+            setWriteFeedback(`✍️ 共 <strong>${activeStrokeNames.length}</strong> 笔！第 1 笔请写：<strong>${first.full}</strong>`, 'amber');
+            startStrokeQuiz();
+          },
+          onLoadCharDataError: () => {
+            initFallbackCanvas();
+          }
+        });
+      } catch (e) {
+        initFallbackCanvas();
+      }
+    }
+
+    function startStrokeQuiz() {
+      if (!activeHanziWriter || !activeWriteCharObj) return;
+      const chObj = activeWriteCharObj;
+      activeHanziWriter.quiz({
+        showHintAfterMisses: 1,
+        acceptBackwardsStrokes: false,
+        leniency: 1.15,
+        onCorrectStroke: (data) => {
+          playStrokeTone('ok');
+          const nextIdx = data.strokeNum + 1;
+          renderStrokeGuideStrip(nextIdx);
+          if (data.strokesRemaining > 0) {
+            const nextSt = activeStrokeNames[nextIdx] || { full: '下一笔' };
+            setWriteFeedback(`✅ 第 ${data.strokeNum + 1} 笔写对啦！下一笔（第 ${nextIdx + 1} 笔）：<strong>${nextSt.full}</strong>`, 'green');
+          }
+        },
+        onMistake: (data) => {
+          playStrokeTone('err');
+          const idx = data.strokeNum;
+          const st = activeStrokeNames[idx] || { short: '这一笔', full: '亮起来的红色笔画' };
+          const reason = data.isBackwards ? '方向写反啦' : '笔顺不对哦';
+          setWriteFeedback(`🎯 哎呀，第 ${idx + 1} 笔${reason}！这一笔是 <strong>${st.full}</strong>，跟着闪亮的红线再写一次！`, 'rose');
+          const now = Date.now();
+          if (now - lastMistakeSpeakAt > 2600) {
+            lastMistakeSpeakAt = now;
+            const tip = `哎呀，第${idx + 1}笔${reason}！这一笔是${st.full}，看亮起来的笔画再描一遍哦！`;
+            if (liveActive) {
+              sendScreenContextToLive(`一一在练习写「${chObj.ch}」字的第${idx + 1}笔时${reason}（正确笔画是：${st.full}）。请用一句温柔简短的话提醒她跟着屏幕上亮起的红色笔画重写这一笔！`, true);
+            } else {
+              fallbackSpeak(tip);
+            }
+          }
+        },
+        onComplete: (summary) => {
+          playStrokeTone('win');
+          renderStrokeGuideStrip(activeStrokeNames.length);
+          const accurateRead = getAccurateCharRead(chObj);
+          const msg = summary.totalMistakes === 0
+            ? `🌟 零失误完美写完「${chObj.ch}（${chObj.py}）」！笔顺全对太厉害啦！`
+            : `🎉 写完「${chObj.ch}（${chObj.py}）」啦！一笔一画都很认真，再练一遍会更棒哦！`;
+          setWriteFeedback(msg, 'green');
+          rewardStars(2, `按正确笔顺写完了「${chObj.ch}」字`);
+          if (liveActive) {
+            sendScreenContextToLive(`一一用手指按正确笔顺完整写完了汉字「${chObj.ch}」（读音${chObj.py}，${accurateRead}），中途错了${summary.totalMistakes}次！请热情表扬她的努力，并问她要不要再写一遍或者去下一个字！`, true);
+          } else {
+            fallbackSpeak(summary.totalMistakes === 0 ? `哇！一一太厉害了，${accurateRead}字笔顺全对，一笔都没错！` : `太棒啦一一，${accurateRead}字写完啦！`);
+          }
+        }
+      });
+    }
+
+    function playStrokeAnimationWithVoice() {
+      if (!activeHanziWriter || !activeWriteCharObj) {
+        fallbackSpeak('当前离线模式，请照着红字描一描吧！');
+        return;
+      }
+      try { activeHanziWriter.cancelQuiz(); } catch (e) {}
+      const total = activeStrokeNames.length;
+      if (!total) {
+        activeHanziWriter.animateCharacter({ onComplete: () => startStrokeQuiz() });
+        return;
+      }
+      const chObj = activeWriteCharObj;
+      setWriteFeedback(`🎬 正在示范「${chObj.ch}（${chObj.py}）」的标准笔顺（共 ${total} 笔），小眼睛仔细看哦！`, 'amber');
+      let i = 0;
+      const runNext = () => {
+        if (!activeHanziWriter || hanziMode !== 'write') return;
+        if (i >= total) {
+          setWriteFeedback(`✨ 示范完啦！现在轮到一一用手指写第 1 笔：<strong>${activeStrokeNames[0]?.full || ''}</strong>`, 'green');
+          renderStrokeGuideStrip(0);
+          startStrokeQuiz();
+          return;
+        }
+        const st = activeStrokeNames[i];
+        renderStrokeGuideStrip(i);
+        setWriteFeedback(`🎬 第 ${i + 1} / ${total} 笔：<strong>${st.full}</strong>`, 'amber');
+        if (!liveActive) fallbackSpeak(`第${i + 1}笔，${st.short}`);
+        activeHanziWriter.animateStroke(i, {
+          onComplete: () => {
+            i++;
+            setTimeout(runNext, 480);
+          }
+        });
+      };
+      activeHanziWriter.hideCharacter({ duration: 0 });
+      runNext();
+    }
+
+    function restartStrokePractice() {
+      if (activeHanziWriter) {
+        renderStrokeGuideStrip(0);
+        const first = activeStrokeNames[0] || { full: '第一笔' };
+        setWriteFeedback(`🔄 重新开始！第 1 笔请写：<strong>${first.full}</strong>`, 'amber');
+        startStrokeQuiz();
+      } else {
+        clearWriteCanvas();
+      }
+    }
+
+    function initFallbackCanvas() {
+      const box = document.getElementById('hanzi-writer-box');
+      const wrap = document.getElementById('write-fallback-wrap');
+      if (box) box.classList.add('hidden');
+      if (wrap) wrap.classList.remove('hidden');
+      setWriteFeedback('✍️ 离线描红模式：用手指或鼠标照着米字格红字描一描吧！', 'amber');
       const cv = document.getElementById('write-canvas'); if (!cv) return;
       const ctx = cv.getContext('2d'); ctx.lineWidth = 14; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#e11d48';
       let drawing = false;
