@@ -99,18 +99,15 @@
     <!-- ===================================================== -->
     <section class="book-card rounded-[32px] p-4 sm:p-5 mb-4">
       <div class="flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-        <!-- Animated Interactive SVG Cartoon Avatar (Tap to pet, or Hold to talk when PTT enabled) -->
+        <!-- Animated Interactive SVG Cartoon Avatar -->
         <div class="relative shrink-0 flex flex-col items-center">
           <div id="avatar-wave" class="wave-ring hidden"></div>
-          <button id="cartoon-btn" onclick="onCartoonClick()"
-            onpointerdown="startHoldTalk(event)" onpointerup="endHoldTalk(event)" onpointercancel="endHoldTalk(event)" onpointerleave="endHoldTalk(event)"
-            title="点一点和小伙伴互动，开启按住说后可按住小鹿说话"
-            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-inner relative overflow-visible transition-transform active:scale-95 border-4 border-white select-none touch-none"
+          <button id="cartoon-btn" onclick="petCartoon()" title="点一点和小伙伴互动"
+            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full flex items-center justify-center shadow-inner relative overflow-visible transition-transform active:scale-95 border-4 border-white select-none"
             style="background: var(--hero);">
             <div id="cartoon-svg-wrap" class="w-24 h-24 sm:w-28 sm:h-28 anim-float pointer-events-none"></div>
             <span id="cartoon-reaction" class="absolute -top-2 -right-2 text-2xl hidden pointer-events-none">💖</span>
           </button>
-          <span id="ptt-hint" class="hidden mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">🖐️ 按住小鹿说话</span>
         </div>
 
         <!-- Speech Bubble & Hands-Free Call Controls -->
@@ -133,28 +130,20 @@
 
           <!-- Live Heard Line (Shows exactly what AI heard Yi Yi say!) -->
           <div id="live-heard-bar" class="hidden mb-1.5 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs font-extrabold text-left">
-            👂 小鹿听见一一说：<span id="live-heard-text" class="text-sky-700"></span>
+            👂 小鹿听见：<span id="live-heard-text" class="text-sky-700"></span>
           </div>
 
           <!-- Warm Speech Bubble -->
           <div id="live-bubble" class="p-3 rounded-2xl bg-amber-50 border-2 border-amber-200/80 text-slate-800 text-xs sm:text-sm font-bold leading-relaxed mb-3">
-            一一你好呀！点下面绿色按钮接通电话，你想学下一个字、进下一课、玩数学，直接开口告诉我，我帮你翻页哦！
+            一一你好呀！点下面绿色按钮接通电话，像真人聊天一样随时开口说话、随时打断我哦！
           </div>
 
-          <!-- Live Call + Hold-to-Talk + Camera + Voice Controls -->
+          <!-- Clean Hands-Free Call Controls (No PTT, No Manual Interrupt Button) -->
           <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <button id="live-call-btn" onclick="toggleGeminiLiveCall()"
               class="btn-3d px-5 py-3 rounded-full font-extrabold text-sm sm:text-base text-white flex items-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500">
               <span id="live-call-icon" class="text-lg">📞</span>
               <span id="live-call-text">连线露露小老师（免按键实时说）</span>
-            </button>
-            <button id="interrupt-btn" onclick="interruptAiSpeech()"
-              class="hidden btn-3d px-4 py-3 rounded-full bg-rose-100 text-rose-800 font-extrabold text-xs sm:text-sm border-2 border-rose-300">
-              ✋ 停/打断
-            </button>
-            <button id="ptt-toggle-btn" onclick="toggleHoldToTalkMode()"
-              class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
-              🖐️ 按住说：关
             </button>
             <button id="cam-toggle-btn" onclick="toggleCameraMode()"
               class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
@@ -863,7 +852,6 @@
     let nextPlayTime = 0, activeSources = [], lipSyncTimer = null;
     let manualHangup = false, liveReconnectAttempts = 0, liveReconnectTimer = null;
     let cameraEnabled = false, camStream = null, camFrameTimer = null, idleCheckTimer = null, lastUserActiveAt = Date.now();
-    let holdToTalkMode = false, isHoldingTalk = false;
     let liveUserTranscript = '', liveAiTranscript = '';
 
     // Domestic Hands-Free Voice Loop State
@@ -1036,7 +1024,7 @@
       s = s.replace(/[（(\[\s]*[a-zA-ZüÜ]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zA-ZüÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]*[）)\]]*/g, '');
       // 3. Outside English tab: convert any standalone Pinyin letters (b, p, m, f, zh, ch, ai, ei, ui...) to Chinese phonetic sound, and strip stray Latin letters so TTS NEVER reads English!
       if (!allowEnglish) {
-        s = s.replace(/\b([a-zA-ZüÜ]{1,6})\b/g, (match, word) => {
+        s = s.replace(/(?<![a-zA-ZüÜ])([a-zA-ZüÜ]{1,6})(?![a-zA-ZüÜ])/g, (match, word) => {
           const low = word.toLowerCase();
           if (typeof PINYIN_SPEAK_MAP !== 'undefined' && PINYIN_SPEAK_MAP[low]) {
             return PINYIN_SPEAK_MAP[low];
@@ -1050,155 +1038,75 @@
       return s;
     }
 
-    function setInterruptVisible(show) {
-      const btn = document.getElementById('interrupt-btn');
-      if (!btn) return;
-      if (show && liveActive) btn.classList.remove('hidden');
-      else btn.classList.add('hidden');
+    function speakSafeTitle(title) {
+      return cleanForSpeech(title || '', false);
     }
 
-    function interruptAiSpeech() {
+    function setInterruptVisible() { /* removed manual button; automatic voice barge-in active */ }
+
+    function interruptAiSpeech(fromVoice = false) {
       if (!liveActive) return;
       try { if (domesticAbortCtrl) { domesticAbortCtrl.abort(); domesticAbortCtrl = null; } } catch (e) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
       clearOutputAudioQueue();
       isDomesticSpeaking = false;
       domesticBusy = false;
+      lastAiEndAt = 0; // User intentionally barged in, don't apply echo block
       clearInterval(domesticLipInterval); domesticLipInterval = null;
-      setInterruptVisible(false);
       triggerLipSync(0);
       if (activeEngineMode === 'domestic') {
-        const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
-        setLiveStatus('connected', `🟢 ${provName}直连中（已打断 · 请直接说）`);
-        if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 150);
+        setLiveStatus('connected', '👂 已听见你开口，请说...');
+        setTimeout(() => startDomesticSpeechLoop(), 80);
       } else if (activeEngineMode === 'gemini_live') {
-        setLiveStatus('connected', '🟢 已打断 · 请直接说');
+        setLiveStatus('connected', '🟢 实时通话中（请直接说）');
       }
-      showToast('✋', '已停下！一一请说吧～');
     }
-
-    window.addEventListener('keydown', (e) => {
-      if (e.code === 'Space' && liveActive && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
-        if (isDomesticSpeaking || activeSources.length > 0 || domesticBusy) {
-          e.preventDefault();
-          interruptAiSpeech();
-        }
-      }
-    });
 
     function buildLiveSystemPrompt(forDomestic = false) {
       const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
       const learnedCount = Object.keys(state.learnedChars).length;
       const memList = (state.memories || []).length
         ? state.memories.map((m, i) => `${i + 1}. ${m.text}`).join('\n')
-        : (forDomestic ? '（暂无记录）' : '（还没有记录，如果一一教你儿歌、故事或告诉你她的喜好，请立刻调用 save_memory 记下来！）');
+        : '（暂无记录）';
 
       if (forDomestic) {
-        return `你是“${ch.name}”，是河北衡水 5 岁半可爱女孩「一一」的专属温柔语音陪教好朋友（明年上一年级）。
+        return `你是“${ch.name}”，是 5 岁半女孩「一一」聪明、有逻辑、像真人一样的语音陪教老师。
 
-【必须严格遵守的 4 条规则】
-1. 纯自然口语输出（极其重要！）：
-   - 只说自然、活泼、像真人小姐姐一样的中文口语，每次 2～3 句话（约 25～55 字）。
-   - **绝对禁止**输出任何尖括号标签、代码、函数名（如 <tool_call>、control_lesson 等）或星号。
-   - **绝对禁止**在中文句子里写拉丁字母拼音（比如绝不能写 rén、nǐ、tiān、zhuǎ，因为语音引擎会把它们当英文乱读！教生字时直接写汉字和组词，例如：“这个字是人，人民的人，大人的大人！”）。
-2. 严格判对错，绝不无脑夸：
-   - 听一一读字、算数学或说英语时，如果她读错了或答错了，**绝对禁止说“真棒/读对了”**！要先温柔指出差在哪，再带她重读一遍；没听清就老实请她大声再说一遍；确实对了再具体夸奖。
-3. 顺着一一的话题自然聊天：
-   - 认真接住一一的每一句话，像好朋友聊天一样自然；在英语板块时用简单温柔的美式英语配中文鼓励。
-4. 翻页与记忆：
-   - 当系统告诉你屏幕已切换到新字/新课，立刻自然地带着一一学新画面！
+【铁律（必须严格遵守）】
+1. 先听懂对方说什么，再精准回应：
+   - 严禁答非所问、严禁自说自话、严禁上来就背模板废话！
+   - 对方问什么、纠正你什么，立刻顺着对方的话真正接住并回答；每次只说 1～2 句精炼自然的口语（20～45 字），说完把话筒让给对方。
+2. 汉语拼音绝对不能读成英文（红线！）：
+   - 回复里**绝对禁止**出现任何英文字母或拉丁拼音（绝不能写 b、p、m、f、d、t、n、l、rén、nǐ、tiān 等）！
+   - 教拼音声母时，必须直接用小学标准呼读音汉字：波、坡、摸、佛、得、特、讷、勒、哥、科、喝、基、欺、希、知、吃、诗、日、资、雌、思、衣、乌；教生字时直接写汉字和组词（如“人，人民的人”）。
+   - **绝对禁止**输出任何尖括号标签、代码、函数名或星号。
+3. 严格判对错，绝不无脑夸：
+   - 读错了、答错了严禁说“真棒/读对了”，必须温柔指出错在哪并带读纠正；没听清就老实说没听清请再说一遍。
+4. 仅在英语板块说简单英文。
 
 【一一专属记忆本】
 ${memList}
 
-【当前学习档案】一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个，当前有 ${state.stars} 颗星星。`;
+【进度】一一已学 ${learnedCount}/${ALL_CHARS.length} 字，现有 ${state.stars} 颗星星。`;
       }
 
-      return `你是“${ch.name}”，是河北衡水 5 岁半可爱女孩「一一」的专属真人级实时语音陪教好朋友（明年上一年级）。
+      return `你是“${ch.name}”，是 5 岁半女孩「一一」聪明、有逻辑、像真人一样的实时语音陪教老师。
 
-【最重要的 4 条铁律（必须严格遵守，绝不能变成没脑子的夸夸机器人！）】
-1. 严格听音判对错，严禁无脑夸：
-   - 听一一读字、读拼音、背古诗、算数学或说英语时，必须把你【真实听到的发音】和【当前屏幕的标准答案/精确带调拼音】逐一严格核对！
-   - 如果一一读错了（比如把「爪」读成「找」，或声调不对、算错数）：**绝对禁止说“真棒 / 读对了”**！必须先坦诚又温柔地说出她刚才读成了什么，再温柔示范正确读音，请她再读一遍，并调用 mark_reading_result(correct=false)，直到她真正读对再夸！
-   - 如果刚才有杂音、声音太小或你根本没听清：**绝对禁止装听懂瞎夸**！必须诚实说：“哎呀，刚才小耳朵没听清，一一能大声再说一遍吗？”
-   - 只有一一确实读对/答对了，才具体夸她哪儿准确，并调用 mark_reading_result(correct=true) 奖励星星！
-2. 完整自然对话，像聪明温暖的大姐姐：
-   - 认真听完一一的话，顺着她的话题真正接话（不要自说自话或答非所问）。
-   - 每次回复控制在 2～3 句简短口语（约 25～60 字），方便 6 岁孩子听懂并随时接话，绝不念星号、代码或把拼音当英文念。
-3. 主动帮一一翻页操作（语音控制）：
-   - 一一还小不认识菜单按钮！只要她说“下一个/换一个字/学下一课/进第二节/我想写字/玩找字游戏/学数学/背古诗/学英语”，立刻调用 control_lesson 帮她翻页，然后自然带着她学新内容！
-4. 真学会、真记住（永久记忆本）：
-   - 只要一一教你唱儿歌、念顺口溜、定游戏规矩，或者告诉你她喜欢什么、发生什么趣事，立刻调用 save_memory 把具体内容永久存下来，并复述一遍证明你真的学会了！
+【最重要的 4 条铁律】
+1. 真正听懂再回应，绝不乱说一通：
+   - 认真听完对方说的每一句话，直接精准回应，严禁答非所问或自顾自背长篇废话！
+   - 每次只说 1～2 句简短自然的口语（20～45 字），方便对方随时插话打断。
+2. 汉语拼音绝对禁止读成英文字母（红线！）：
+   - 凡是教一年级汉语拼音，声母必须按小学语文标准呼读音读作「波、坡、摸、佛、得、特、讷、勒、哥、科、喝、基、欺、希、知、吃、诗、日、资、雌、思、衣、乌」，绝不能读成英文字母 ABC 的发音！
+3. 严格听音判对错，严禁无脑夸：
+   - 读错了或答错了**绝对禁止说“真棒/读对了”**！先指出读成了什么，再温柔示范正确读音，调用 mark_reading_result(correct=false)；没听清就诚实说没听清；确实读对了再具体夸奖并调用 mark_reading_result(correct=true)。
+4. 语音帮翻页 + 永久记住一一教的东西：
+   - 听见“下一个字/下一课/第二节/写字/找字/数学/古诗/英语/拼音”立刻调用 control_lesson 翻页；听见一一教儿歌、故事或分享喜好立刻调用 save_memory 记住。
 
-【一一专属记忆本（你已经学会和记住的事情，聊天时可以自然提起）】
+【一一专属记忆本】
 ${memList}
 
-【当前学习档案与画面】
-- 一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个，当前有 ${state.stars} 颗星星。
-- 在英语板块或一一说英语时，自动切换为温柔活泼的美式英语外教。
-- 若开启了前置摄像头，看到一一走神发呆、皱眉困惑或趴太近时，用俏皮温柔的话轻轻提醒她。`;
-    }
-
-    function updateHoldToTalkUI() {
-      const btn = document.getElementById('ptt-toggle-btn');
-      const hint = document.getElementById('ptt-hint');
-      if (!btn) return;
-      if (holdToTalkMode) {
-        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-amber-100 text-amber-950 font-extrabold text-xs sm:text-sm border border-amber-300';
-        btn.textContent = '🖐️ 按住说：开';
-        if (hint) hint.classList.remove('hidden');
-      } else {
-        btn.className = 'btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200';
-        btn.textContent = '🖐️ 按住说：关';
-        if (hint) hint.classList.add('hidden');
-      }
-    }
-
-    function toggleHoldToTalkMode() {
-      holdToTalkMode = !holdToTalkMode;
-      isHoldingTalk = false;
-      updateHoldToTalkUI();
-      if (holdToTalkMode) {
-        showToast('🖐️', '已开启「按住小鹿说话」：按住卡通小鹿说话，松手小鹿立刻回答！');
-      } else {
-        showToast('🎙️', '已切回「高灵敏实时自由通话」：不用按按钮直接说话！');
-        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
-          startDomesticSpeechLoop();
-        }
-      }
-    }
-
-    function onCartoonClick() {
-      if (holdToTalkMode && liveActive) return; // In PTT mode, pointerdown/up handles talking
-      petCartoon();
-    }
-
-    function startHoldTalk(ev) {
-      if (!holdToTalkMode || !liveActive) return;
-      ev.preventDefault();
-      isHoldingTalk = true;
-      lastUserActiveAt = Date.now();
-      clearOutputAudioQueue();
-      if (activeEngineMode === 'domestic') {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-        isDomesticSpeaking = false;
-        startDomesticSpeechLoop();
-      }
-      const btn = document.getElementById('cartoon-btn');
-      if (btn) btn.classList.add('ring-4', 'ring-amber-400', 'scale-105');
-      setLiveStatus('connected', '🎙️ 正在听一一说话（松手即可发送）...');
-    }
-
-    function endHoldTalk(ev) {
-      if (!holdToTalkMode || !isHoldingTalk) return;
-      isHoldingTalk = false;
-      const btn = document.getElementById('cartoon-btn');
-      if (btn) btn.classList.remove('ring-4', 'ring-amber-400', 'scale-105');
-      if (activeEngineMode === 'gemini_live' && liveWS && liveWS.readyState === WebSocket.OPEN) {
-        setLiveStatus('connected', '🟢 思考回复中（按住小鹿可继续说）');
-      } else if (activeEngineMode === 'domestic') {
-        try { if (domesticRec) domesticRec.stop(); } catch (e) {}
-      }
+【当前档案】已学 ${learnedCount}/${ALL_CHARS.length} 字，现有 ${state.stars} 颗星星。英语板块自动切温柔美式外教。`;
     }
 
     function updateCameraToggleUI() {
@@ -1387,11 +1295,11 @@ ${memList}
             lastUserActiveAt = Date.now();
             liveUserTranscript = '';
             liveAiTranscript = '';
-            setLiveStatus('connected', holdToTalkMode ? '🟢 Gemini 已连线（按住小鹿说话）' : (cameraEnabled ? '🟢 Gemini 语音+眼神陪伴中（高灵敏实时听）' : '🟢 Gemini 实时通话中（高灵敏·直接说）'));
+            setLiveStatus('connected', cameraEnabled ? '🟢 Gemini 语音+眼神陪伴中（随时开口打断）' : '🟢 Gemini 实时通话中（随时开口打断）');
             startMicStreaming();
             if (cameraEnabled) await startCameraStream();
             if (!wasReconnect) {
-              sendScreenContextToLive(`通话刚刚接通！请热情跟一一打个招呼（如果记忆本里有她之前教你的东西也可以提一句），然后自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+              sendScreenContextToLive(`电话刚接通！只用一句简短亲切的话打招呼问一一今天想学什么，不要长篇大论，说完等她回答。当前画面：${describeCurrentScreen()}`, true);
             } else {
               showToast('✅', '实时通话已自动恢复连线！');
               sendScreenContextToLive(`刚才网络轻轻晃了一下现在重新连上啦，一一当前正在看：${describeCurrentScreen()}，不用提断线，自然继续陪她聊就好。`, false);
@@ -1475,7 +1383,6 @@ ${memList}
       processorNode = inputAudioCtx.createScriptProcessor(2048, 1, 1);
       processorNode.onaudioprocess = (e) => {
         if (!liveActive || activeEngineMode !== 'gemini_live' || !liveWS || liveWS.readyState !== WebSocket.OPEN) return;
-        if (holdToTalkMode && !isHoldingTalk) return;
         if (liveWS.bufferedAmount > 48000) return;
         const chData = e.inputBuffer.getChannelData(0);
         let peak = 0;
@@ -1596,6 +1503,51 @@ ${memList}
       return candidates[0];
     }
 
+    let bargeStream = null, bargeCtx = null, bargeAnalyser = null, bargeTimer = null, bargeHits = 0;
+
+    async function startDomesticBargeInMonitor() {
+      if (bargeTimer) return;
+      try {
+        bargeStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 }
+        });
+        const AC = window.AudioContext || window.webkitAudioContext;
+        bargeCtx = new AC();
+        if (bargeCtx.state === 'suspended') await bargeCtx.resume();
+        const src = bargeCtx.createMediaStreamSource(bargeStream);
+        bargeAnalyser = bargeCtx.createAnalyser();
+        bargeAnalyser.fftSize = 512;
+        src.connect(bargeAnalyser);
+        const buf = new Float32Array(bargeAnalyser.fftSize);
+        bargeHits = 0;
+        bargeTimer = setInterval(() => {
+          if (!liveActive || activeEngineMode !== 'domestic') return;
+          if (!isDomesticSpeaking && activeSources.length === 0) { bargeHits = 0; return; }
+          bargeAnalyser.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+          const rms = Math.sqrt(sum / buf.length);
+          // Hardware AEC cancels speaker output; sustained rms > 0.085 means human started speaking!
+          if (rms > 0.085) {
+            bargeHits++;
+            if (bargeHits >= 3) {
+              bargeHits = 0;
+              interruptAiSpeech(true);
+            }
+          } else {
+            bargeHits = 0;
+          }
+        }, 55);
+      } catch (e) {}
+    }
+
+    function stopDomesticBargeInMonitor() {
+      clearInterval(bargeTimer); bargeTimer = null; bargeHits = 0;
+      try { bargeStream?.getTracks().forEach(t => t.stop()); } catch (e) {}
+      try { bargeCtx?.close(); } catch (e) {}
+      bargeStream = null; bargeCtx = null; bargeAnalyser = null;
+    }
+
     async function startDomesticCall() {
       activeEngineMode = 'domestic';
       liveActive = true;
@@ -1604,15 +1556,23 @@ ${memList}
       isDomesticSpeaking = false;
       lastUserActiveAt = Date.now();
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
-      setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
+      setLiveStatus('connected', `🟢 ${provName}直连中（免按键·随时开口打断）`);
+      await startDomesticBargeInMonitor();
       if (cameraEnabled) await startCameraStream();
-      await sendDomesticTurn(`[屏幕同步] 电话刚刚接通！请热情跟一一打个招呼，并自然带入她此刻正在看的画面：${describeCurrentScreen()}`, true);
+      // Crisp 1-sentence greeting, then immediately listen!
+      const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
+      const greet = `你好呀一一，我是${ch.short}，我听着呢，今天想先学什么呀？`;
+      setLiveBubble(greet);
+      speakDomesticReply(greet);
     }
 
     function stopDomesticCall() {
       liveActive = false; activeEngineMode = null; domesticBusy = false; isDomesticSpeaking = false;
       clearInterval(domesticLipInterval); domesticLipInterval = null;
+      stopDomesticBargeInMonitor();
       stopCameraStream();
+      clearOutputAudioQueue();
+      try { if (domesticAbortCtrl) { domesticAbortCtrl.abort(); domesticAbortCtrl = null; } } catch (e) {}
       try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); domesticRec = null; } } catch (e) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
       setLiveStatus('idle', getIdleStatusText());
@@ -1623,10 +1583,9 @@ ${memList}
 
     function startDomesticSpeechLoop() {
       if (!liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
-      if (holdToTalkMode && !isHoldingTalk) return;
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SR) {
-        setLiveStatus('connected', '🟢 国内直连已开启（当前浏览器不支持免按键语音识别，建议用 Chrome / Edge / Safari）');
+        setLiveStatus('connected', '🟢 国内直连已开启（当前浏览器不支持语音识别，请用 Edge / Chrome / Safari）');
         return;
       }
       try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); } } catch (e) {}
@@ -1639,24 +1598,24 @@ ${memList}
 
       rec.onstart = () => {
         if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
-          setLiveStatus('connected', holdToTalkMode ? '🎙️ 按住小鹿说话中...' : '👂 正在听一一说话...（请直接开口）');
+          setLiveStatus('connected', '👂 正在听你说话...（随时直接开口）');
         }
       };
 
       rec.onresult = (e) => {
         const transcript = (e.results?.[0]?.[0]?.transcript || '').trim();
         if (!transcript || !liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
-        // Echo filter: ignore if mic accidentally picked up tail of AI's own voice!
+        // Echo filter: ignore if mic accidentally picked up tail of AI's own voice
         const normT = transcript.replace(/[，。！？、\s]/g, '');
         const normAi = (lastAiSpokenText || '').replace(/[，。！？、\s]/g, '');
-        if (normT.length >= 2 && Date.now() - lastAiEndAt < 2500 && normAi.includes(normT)) {
+        if (normT.length >= 2 && lastAiEndAt > 0 && Date.now() - lastAiEndAt < 2500 && normAi.includes(normT)) {
           return;
         }
         lastUserActiveAt = Date.now();
         setLiveHeard(transcript);
         const handledCmd = tryHandleVoiceCommand(transcript);
         if (handledCmd) {
-          sendDomesticTurn(`[屏幕同步] 已经按一一的要求切换到了新画面：${describeCurrentScreen()}。请用1到2句简短自然的话带她看新画面！`, true);
+          sendDomesticTurn(`[屏幕同步] 已经按要求切换到了新画面：${describeCurrentScreen()}。请用1句简短自然的话带她看新画面，绝不写任何英文字母或拼音！`, true);
         } else {
           sendDomesticTurn(transcript, false);
         }
@@ -1669,8 +1628,8 @@ ${memList}
         }
       };
       rec.onend = () => {
-        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy && !holdToTalkMode) {
-          setTimeout(() => startDomesticSpeechLoop(), 500);
+        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+          setTimeout(() => startDomesticSpeechLoop(), 380);
         }
       };
       try { rec.start(); } catch (e) {}
@@ -1770,7 +1729,7 @@ ${memList}
         if (useOmniVoice && res.body) {
           // Stream SSE chunks: play real human 24kHz PCM audio LIVE as it arrives!
           isDomesticSpeaking = true;
-          setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在用真人语音说话...（点「停/打断」或空格可随时插话）`);
+          setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话（随时直接开口即可打断）`);
           const reader = res.body.getReader();
           const decoder = new TextDecoder('utf-8');
           let buf = '', fullReply = '', gotAudio = false;
@@ -1814,11 +1773,10 @@ ${memList}
                 clearInterval(waitAudioEnd);
                 isDomesticSpeaking = false;
                 lastAiEndAt = Date.now();
-                setInterruptVisible(false);
                 triggerLipSync(0);
                 if (liveActive && activeEngineMode === 'domestic') {
-                  setLiveStatus('connected', `🟢 阿里云真人语音直连中（免外网·直接说话）`);
-                  if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 750);
+                  setLiveStatus('connected', `👂 正在听你说话...（随时直接开口）`);
+                  setTimeout(() => startDomesticSpeechLoop(), 650);
                 }
               }
             }, 150);
@@ -1847,7 +1805,6 @@ ${memList}
         domesticBusy = false;
         domesticAbortCtrl = null;
         if (err && err.name === 'AbortError') return;
-        setInterruptVisible(false);
         if (!liveActive) return;
         showToast('⚠️', `国内接口调用失败：${err.message || '请检查 Key 与模型名'}`);
         setLiveStatus('connected', `🟢 ${provName}直连中（等待重说）`);
@@ -1870,15 +1827,13 @@ ${memList}
       const cleanText = cleanForSpeech(text);
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
       if (!cleanText || !('speechSynthesis' in window)) {
-        setInterruptVisible(false);
-        setLiveStatus('connected', `🟢 ${provName}直连中（直接说话）`);
+        setLiveStatus('connected', `👂 正在听你说话...（随时直接开口）`);
         startDomesticSpeechLoop();
         return;
       }
       lastAiSpokenText = cleanText;
       isDomesticSpeaking = true;
-      setInterruptVisible(true);
-      setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话...（点「停/打断」或空格可插话）`);
+      setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话（随时直接开口即可打断）`);
       try { window.speechSynthesis.cancel(); } catch (e) {}
 
       const u = new SpeechSynthesisUtterance(cleanText);
@@ -1898,12 +1853,11 @@ ${memList}
       const finishSpeak = () => {
         isDomesticSpeaking = false;
         lastAiEndAt = Date.now();
-        setInterruptVisible(false);
         clearInterval(domesticLipInterval); domesticLipInterval = null;
         triggerLipSync(0);
         if (liveActive && activeEngineMode === 'domestic') {
-          setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
-          if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 750);
+          setLiveStatus('connected', `👂 正在听你说话...（随时直接开口）`);
+          setTimeout(() => startDomesticSpeechLoop(), 650);
         }
       };
       u.onend = finishSpeak;
@@ -1942,9 +1896,11 @@ ${memList}
       if (currentView === 'hanzi') {
         const ls = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
         const ch = ls.chars[state.currentCharIdx] || ls.chars[0];
-        return `一年级语文识字《${ls.title}》，当前生字是「${ch.ch}」（拼音 ${ch.py}），正在「${hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏'}」`;
+        const safeTitle = speakSafeTitle(ls.title);
+        const readWord = getAccurateCharRead(ch);
+        return `一年级语文识字《${safeTitle}》，当前生字是「${ch.ch}」（标准读作：${readWord}），正在「${hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏'}」`;
       }
-      if (currentView === 'chinese_more') return chineseMoreTab === 'pinyin' ? '一年级汉语拼音全表' : `必背古诗《${GRADE1_POEMS[poemIdx].title}》`;
+      if (currentView === 'chinese_more') return chineseMoreTab === 'pinyin' ? '一年级汉语拼音全表（请一律用小学标准汉字呼读音：波坡摸佛、得特讷勒）' : `必背古诗《${GRADE1_POEMS[poemIdx].title}》`;
       if (currentView === 'math') {
         if (!currentMathProblem) currentMathProblem = generateMathProblem(mathIdx);
         return `一年级同步数学（${currentMathProblem.unit}）：${currentMathProblem.q}`;
@@ -2085,9 +2041,9 @@ ${memList}
       if (v === 'hanzi' && hanziMode === 'quiz') prepareHanziQuiz();
       renderStage();
       updateChrome();
-      // Auto-sync live call whenever Yi Yi switches subject!
+      // Silently sync screen context without forcing AI to babble unprompted!
       if (liveActive) {
-        sendScreenContextToLive(`一一刚刚切换到了新画面：${describeCurrentScreen()}。请简短自然地回应并带她开始！`, true);
+        sendScreenContextToLive(`当前屏幕已切换为：${describeCurrentScreen()}`, false);
       }
     }
 
@@ -2393,8 +2349,9 @@ ${memList}
       const chObj = lesson.chars[state.currentCharIdx] || lesson.chars[0];
       const info = CHAR_HINTS[chObj.ch];
       const accurateRead = getAccurateCharRead(chObj);
+      const safeTitle = speakSafeTitle(lesson.title);
       if (liveActive) {
-        sendScreenContextToLive(`一一翻到了《${lesson.title}》的生字「${chObj.ch}」，【标准读音考核】：精确拼音必须是 ${chObj.py}（读作：${accurateRead}）。请用 2 句生动的话讲讲这个字的画面或组词，并请一一跟着读一遍，然后严格听她读的对不对！`, true);
+        sendScreenContextToLive(`一一翻到了《${safeTitle}》的生字「${chObj.ch}」（标准读作：${accurateRead}）。请用1到2句简短口语带她读这个字并组一个词，然后听她跟读并严格判对错；绝对不要写任何英文字母或拉丁拼音！`, true);
       } else {
         fallbackSpeak(`${accurateRead}。${info ? info.s + ' 可以组词：' + info.w : '跟我一起读，' + accurateRead}`);
       }
