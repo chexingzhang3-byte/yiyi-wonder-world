@@ -148,6 +148,10 @@
               <span id="live-call-icon" class="text-lg">📞</span>
               <span id="live-call-text">连线露露小老师（免按键实时说）</span>
             </button>
+            <button id="interrupt-btn" onclick="interruptAiSpeech()"
+              class="hidden btn-3d px-4 py-3 rounded-full bg-rose-100 text-rose-800 font-extrabold text-xs sm:text-sm border-2 border-rose-300">
+              ✋ 停/打断
+            </button>
             <button id="ptt-toggle-btn" onclick="toggleHoldToTalkMode()"
               class="btn-3d px-3.5 py-3 rounded-full bg-slate-100 text-slate-600 font-extrabold text-xs sm:text-sm border border-slate-200">
               🖐️ 按住说：关
@@ -803,7 +807,8 @@
             domesticVoiceURI: p.domesticVoiceURI || '',
             domesticVoiceStyle: p.domesticVoiceStyle || 'sweet',
             domesticRate: Number(p.domesticRate) || 1.02,
-            domesticPitch: Number(p.domesticPitch) || 1.08
+            domesticPitch: Number(p.domesticPitch) || 1.08,
+            qwenOmniVoice: p.qwenOmniVoice || 'Cherry'
           };
         }
       } catch (e) {}
@@ -813,7 +818,8 @@
         aiEngine: 'gemini_live', domesticProvider: 'zhipu', domesticKey: '',
         domesticModel: DOMESTIC_PROVIDERS.zhipu.model, domesticBaseUrl: DOMESTIC_PROVIDERS.zhipu.baseUrl,
         domesticEnableSearch: true, domesticEnableThinking: false,
-        domesticVoiceURI: '', domesticVoiceStyle: 'sweet', domesticRate: 1.02, domesticPitch: 1.08
+        domesticVoiceURI: '', domesticVoiceStyle: 'sweet', domesticRate: 1.02, domesticPitch: 1.08,
+        qwenOmniVoice: 'Cherry'
       };
     }
 
@@ -1010,24 +1016,104 @@
       return { status: 'ok' };
     }
 
-    function buildLiveSystemPrompt() {
+    const QWEN_OMNI_VOICES = [
+      { id: 'Cherry',  label: '🍒 Cherry · 甜美灵动小仙女（阿里云真人音 · 推荐）' },
+      { id: 'Serena',  label: '🌸 Serena · 温柔知性大姐姐（阿里云真人音）' },
+      { id: 'Chelsie', label: '🦊 Chelsie · 活泼元气少女（阿里云真人音）' },
+      { id: 'Ethan',   label: '🐻 Ethan · 温暖阳光大哥哥（阿里云真人音）' }
+    ];
+
+    let domesticAbortCtrl = null;
+
+    function cleanForSpeech(text) {
+      let s = (text || '');
+      // 1. Remove any leaked XML/tool_call/think blocks completely!
+      s = s.replace(/<think>[\s\S]*?<\/think>/gi, '');
+      s = s.replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, '');
+      s = s.replace(/<function[\s\S]*?<\/function>/gi, '');
+      s = s.replace(/<[^>]+>/g, '');
+      // 2. Remove tone-marked Latin pinyin tokens (e.g., rén, nǐ, zhuǎ, tiān) so TTS NEVER reads them as English ("rain"/"knee")!
+      s = s.replace(/[（(\[\s]*[a-zA-ZüÜ]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zA-ZüÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]*[）)\]]*/g, '');
+      // 3. Remove markdown symbols & extra punctuation
+      s = s.replace(/[*#`_~]/g, '').replace(/[「」『』]/g, '').replace(/\s{2,}/g, ' ').replace(/，\s*，/g, '，').trim();
+      return s;
+    }
+
+    function setInterruptVisible(show) {
+      const btn = document.getElementById('interrupt-btn');
+      if (!btn) return;
+      if (show && liveActive) btn.classList.remove('hidden');
+      else btn.classList.add('hidden');
+    }
+
+    function interruptAiSpeech() {
+      if (!liveActive) return;
+      try { if (domesticAbortCtrl) { domesticAbortCtrl.abort(); domesticAbortCtrl = null; } } catch (e) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      clearOutputAudioQueue();
+      isDomesticSpeaking = false;
+      domesticBusy = false;
+      clearInterval(domesticLipInterval); domesticLipInterval = null;
+      setInterruptVisible(false);
+      triggerLipSync(0);
+      if (activeEngineMode === 'domestic') {
+        const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
+        setLiveStatus('connected', `🟢 ${provName}直连中（已打断 · 请直接说）`);
+        if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 150);
+      } else if (activeEngineMode === 'gemini_live') {
+        setLiveStatus('connected', '🟢 已打断 · 请直接说');
+      }
+      showToast('✋', '已停下！一一请说吧～');
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && liveActive && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
+        if (isDomesticSpeaking || activeSources.length > 0 || domesticBusy) {
+          e.preventDefault();
+          interruptAiSpeech();
+        }
+      }
+    });
+
+    function buildLiveSystemPrompt(forDomestic = false) {
       const ch = CHARACTERS[state.theme] || CHARACTERS.forest;
       const learnedCount = Object.keys(state.learnedChars).length;
       const memList = (state.memories || []).length
         ? state.memories.map((m, i) => `${i + 1}. ${m.text}`).join('\n')
-        : '（还没有记录，如果一一教你儿歌、故事或告诉你她的喜好，请立刻调用 save_memory 记下来！）';
+        : (forDomestic ? '（暂无记录）' : '（还没有记录，如果一一教你儿歌、故事或告诉你她的喜好，请立刻调用 save_memory 记下来！）');
+
+      if (forDomestic) {
+        return `你是“${ch.name}”，是河北衡水 5 岁半可爱女孩「一一」的专属温柔语音陪教好朋友（明年上一年级）。
+
+【必须严格遵守的 4 条规则】
+1. 纯自然口语输出（极其重要！）：
+   - 只说自然、活泼、像真人小姐姐一样的中文口语，每次 2～3 句话（约 25～55 字）。
+   - **绝对禁止**输出任何尖括号标签、代码、函数名（如 <tool_call>、control_lesson 等）或星号。
+   - **绝对禁止**在中文句子里写拉丁字母拼音（比如绝不能写 rén、nǐ、tiān、zhuǎ，因为语音引擎会把它们当英文乱读！教生字时直接写汉字和组词，例如：“这个字是人，人民的人，大人的大人！”）。
+2. 严格判对错，绝不无脑夸：
+   - 听一一读字、算数学或说英语时，如果她读错了或答错了，**绝对禁止说“真棒/读对了”**！要先温柔指出差在哪，再带她重读一遍；没听清就老实请她大声再说一遍；确实对了再具体夸奖。
+3. 顺着一一的话题自然聊天：
+   - 认真接住一一的每一句话，像好朋友聊天一样自然；在英语板块时用简单温柔的美式英语配中文鼓励。
+4. 翻页与记忆：
+   - 当系统告诉你屏幕已切换到新字/新课，立刻自然地带着一一学新画面！
+
+【一一专属记忆本】
+${memList}
+
+【当前学习档案】一一已掌握一年级全册生字 ${learnedCount}/${ALL_CHARS.length} 个，当前有 ${state.stars} 颗星星。`;
+      }
 
       return `你是“${ch.name}”，是河北衡水 5 岁半可爱女孩「一一」的专属真人级实时语音陪教好朋友（明年上一年级）。
 
 【最重要的 4 条铁律（必须严格遵守，绝不能变成没脑子的夸夸机器人！）】
 1. 严格听音判对错，严禁无脑夸：
    - 听一一读字、读拼音、背古诗、算数学或说英语时，必须把你【真实听到的发音】和【当前屏幕的标准答案/精确带调拼音】逐一严格核对！
-   - 如果一一读错了（比如把「爪 zhuǎ」读成「找 zhǎo」，或声调不对、算错数）：**绝对禁止说“真棒 / 读对了”**！必须先坦诚又温柔地说出她刚才读成了什么（例如：“哈哈，一一刚才读成找（zhǎo）啦，差一点点哦！这个字读 zhuǎ，爪子的爪，跟我再念一遍：zhuǎ——”），并调用 mark_reading_result(correct=false)，直到她真正读对再夸！
+   - 如果一一读错了（比如把「爪」读成「找」，或声调不对、算错数）：**绝对禁止说“真棒 / 读对了”**！必须先坦诚又温柔地说出她刚才读成了什么，再温柔示范正确读音，请她再读一遍，并调用 mark_reading_result(correct=false)，直到她真正读对再夸！
    - 如果刚才有杂音、声音太小或你根本没听清：**绝对禁止装听懂瞎夸**！必须诚实说：“哎呀，刚才小耳朵没听清，一一能大声再说一遍吗？”
    - 只有一一确实读对/答对了，才具体夸她哪儿准确，并调用 mark_reading_result(correct=true) 奖励星星！
 2. 完整自然对话，像聪明温暖的大姐姐：
    - 认真听完一一的话，顺着她的话题真正接话（不要自说自话或答非所问）。
-   - 每次回复控制在 2～3 句简短口语（约 25～60 字），方便 6 岁孩子听懂并随时接话，绝不念星号或格式符号。
+   - 每次回复控制在 2～3 句简短口语（约 25～60 字），方便 6 岁孩子听懂并随时接话，绝不念星号、代码或把拼音当英文念。
 3. 主动帮一一翻页操作（语音控制）：
    - 一一还小不认识菜单按钮！只要她说“下一个/换一个字/学下一课/进第二节/我想写字/玩找字游戏/学数学/背古诗/学英语”，立刻调用 control_lesson 帮她翻页，然后自然带着她学新内容！
 4. 真学会、真记住（永久记忆本）：
@@ -1561,17 +1647,30 @@ ${memList}
       try { rec.start(); } catch (e) {}
     }
 
-    function buildDomesticPayload(endpoint, model, msgs, baseMaxTokens = 600) {
+    function isOmniAudioModel(model) {
+      return /omni/i.test(model || '') && !/3\.8-omni/i.test(model || '');
+    }
+
+    function buildDomesticPayload(endpoint, model, msgs, baseMaxTokens = 600, streamAudio = false) {
       const payload = {
         model,
         messages: msgs,
         temperature: 0.7,
         max_tokens: state.domesticEnableThinking ? Math.max(1400, baseMaxTokens) : baseMaxTokens
       };
+      if (streamAudio && isOmniAudioModel(model)) {
+        payload.stream = true;
+        payload.modalities = ['text', 'audio'];
+        payload.audio = { voice: state.qwenOmniVoice || 'Cherry', format: 'wav' };
+      }
       // Aliyun DashScope / Qwen supports enable_thinking & enable_search natively
       if (/aliyuncs\.com/i.test(endpoint) || /^qwen/i.test(model)) {
-        payload.enable_thinking = Boolean(state.domesticEnableThinking);
-        if (state.domesticEnableSearch) payload.enable_search = true;
+        if (!isOmniAudioModel(model)) {
+          payload.enable_thinking = Boolean(state.domesticEnableThinking);
+        }
+        if (state.domesticEnableSearch && !/qwen3-omni-flash/i.test(model)) {
+          payload.enable_search = true;
+        }
       }
       return payload;
     }
@@ -1580,14 +1679,16 @@ ${memList}
       if (!liveActive || activeEngineMode !== 'domestic') return;
       if (domesticBusy) return;
       domesticBusy = true;
+      setInterruptVisible(true);
       try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); domesticRec = null; } } catch (e) {}
 
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
-      setLiveStatus('connected', `🟡 ${provName}正在回复...`);
-
       const endpoint = (state.domesticBaseUrl || DOMESTIC_PROVIDERS[state.domesticProvider]?.baseUrl || '').trim();
       const model = (state.domesticModel || DOMESTIC_PROVIDERS[state.domesticProvider]?.model || '').trim();
       const apiKey = (state.domesticKey || '').trim();
+      const useOmniVoice = isOmniAudioModel(model);
+
+      setLiveStatus('connected', useOmniVoice ? `🟡 阿里云真人语音连接中...` : `🟡 ${provName}正在回复...`);
 
       const fullPrompt = isSystemEvent
         ? userText
@@ -1606,27 +1707,100 @@ ${memList}
       }
 
       const msgs = [
-        { role: 'system', content: buildLiveSystemPrompt() },
+        { role: 'system', content: buildLiveSystemPrompt(true) },
         ...domesticHistory.slice(-8),
         { role: 'user', content: userContent }
       ];
 
+      domesticAbortCtrl = new AbortController();
+
       try {
+        if (useOmniVoice) {
+          // Initialize 24kHz WebAudio output for real-time human voice streaming!
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!outputAudioCtx || outputAudioCtx.state === 'closed') outputAudioCtx = new AudioCtx({ sampleRate: 24000 });
+          if (outputAudioCtx.state === 'suspended') await outputAudioCtx.resume();
+          clearOutputAudioQueue();
+          nextPlayTime = outputAudioCtx.currentTime;
+        }
+
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
           },
-          body: JSON.stringify(buildDomesticPayload(endpoint, model, msgs, 600))
+          body: JSON.stringify(buildDomesticPayload(endpoint, model, msgs, 600, useOmniVoice)),
+          signal: domesticAbortCtrl.signal
         });
         if (!res.ok) {
           const errTxt = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 80)}`);
+          throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 90)}`);
         }
+
+        if (useOmniVoice && res.body) {
+          // Stream SSE chunks: play real human 24kHz PCM audio LIVE as it arrives!
+          isDomesticSpeaking = true;
+          setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在用真人语音说话...（点「停/打断」或空格可随时插话）`);
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder('utf-8');
+          let buf = '', fullReply = '', gotAudio = false;
+          while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            const lines = buf.split('\n');
+            buf = lines.pop() || '';
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith('data:')) continue;
+              const jsonStr = trimmed.slice(5).trim();
+              if (!jsonStr || jsonStr === '[DONE]') continue;
+              let chunk; try { chunk = JSON.parse(jsonStr); } catch (e) { continue; }
+              const delta = chunk.choices?.[0]?.delta;
+              if (!delta) continue;
+              if (delta.audio?.data) {
+                gotAudio = true;
+                playPcm24kChunk(delta.audio.data);
+              }
+              const txtPart = delta.audio?.transcript || delta.content || '';
+              if (txtPart) {
+                fullReply += txtPart;
+                setLiveBubble(cleanForSpeech(fullReply));
+              }
+            }
+          }
+          const cleanReply = cleanForSpeech(fullReply) || '好的，一一我们继续吧！';
+          domesticHistory.push({ role: 'user', content: fullPrompt });
+          domesticHistory.push({ role: 'assistant', content: cleanReply });
+          if (domesticHistory.length > 12) domesticHistory = domesticHistory.slice(-12);
+          domesticBusy = false;
+          domesticAbortCtrl = null;
+          if (!liveActive || activeEngineMode !== 'domestic') return;
+          if (gotAudio) {
+            // Wait until the last streamed audio chunk finishes playing, then resume listening
+            const waitAudioEnd = setInterval(() => {
+              if (!liveActive || activeEngineMode !== 'domestic' || activeSources.length === 0) {
+                clearInterval(waitAudioEnd);
+                isDomesticSpeaking = false;
+                setInterruptVisible(false);
+                triggerLipSync(0);
+                if (liveActive && activeEngineMode === 'domestic') {
+                  setLiveStatus('connected', `🟢 阿里云真人语音直连中（免外网·直接说话）`);
+                  if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 220);
+                }
+              }
+            }, 150);
+          } else {
+            isDomesticSpeaking = false;
+            speakDomesticReply(cleanReply);
+          }
+          return;
+        }
+
         const data = await res.json();
         const rawContent = data.choices?.[0]?.message?.content || '';
-        const reply = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/[*#`]/g, '').trim();
+        const reply = cleanForSpeech(rawContent);
         if (!reply) throw new Error('返回内容为空（若开了深度思考请尝试关掉）');
 
         domesticHistory.push({ role: 'user', content: fullPrompt });
@@ -1634,11 +1808,15 @@ ${memList}
         if (domesticHistory.length > 12) domesticHistory = domesticHistory.slice(-12);
 
         domesticBusy = false;
+        domesticAbortCtrl = null;
         if (!liveActive || activeEngineMode !== 'domestic') return;
         setLiveBubble(reply);
         speakDomesticReply(reply);
       } catch (err) {
         domesticBusy = false;
+        domesticAbortCtrl = null;
+        if (err && err.name === 'AbortError') return;
+        setInterruptVisible(false);
         if (!liveActive) return;
         showToast('⚠️', `国内接口调用失败：${err.message || '请检查 Key 与模型名'}`);
         setLiveStatus('connected', `🟢 ${provName}直连中（等待重说）`);
@@ -1658,18 +1836,21 @@ ${memList}
 
     function speakDomesticReply(text) {
       if (!liveActive || activeEngineMode !== 'domestic') return;
+      const cleanText = cleanForSpeech(text);
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
-      if (!('speechSynthesis' in window)) {
+      if (!cleanText || !('speechSynthesis' in window)) {
+        setInterruptVisible(false);
         setLiveStatus('connected', `🟢 ${provName}直连中（直接说话）`);
         startDomesticSpeechLoop();
         return;
       }
       isDomesticSpeaking = true;
-      setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话...`);
+      setInterruptVisible(true);
+      setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话...（点「停/打断」或空格可插话）`);
       try { window.speechSynthesis.cancel(); } catch (e) {}
 
-      const u = new SpeechSynthesisUtterance(text);
-      const isMostlyEn = (text.match(/[a-zA-Z]/g) || []).length > text.length * 0.45;
+      const u = new SpeechSynthesisUtterance(cleanText);
+      const isMostlyEn = (cleanText.match(/[a-zA-Z]/g) || []).length > cleanText.length * 0.45;
       u.lang = isMostlyEn ? 'en-US' : 'zh-CN';
       const bestVoice = resolveDomesticVoice(u.lang);
       if (bestVoice) u.voice = bestVoice;
@@ -1684,11 +1865,12 @@ ${memList}
 
       const finishSpeak = () => {
         isDomesticSpeaking = false;
+        setInterruptVisible(false);
         clearInterval(domesticLipInterval); domesticLipInterval = null;
         triggerLipSync(0);
         if (liveActive && activeEngineMode === 'domestic') {
           setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
-          setTimeout(() => startDomesticSpeechLoop(), 250);
+          if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 250);
         }
       };
       u.onend = finishSpeak;
@@ -2789,8 +2971,21 @@ ${memList}
 
         ${isDom ? `
         <div class="space-y-4">
-          <p class="text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
-            ✨ 不管接阿里云通义千问、DeepSeek、硅基流动还是豆包，这里选的声线和音色都会<strong>立即生效</strong>！
+          <!-- Aliyun Qwen-Omni Real Human Cloud Voices -->
+          <div class="p-3 rounded-2xl bg-rose-50/90 border-2 border-rose-200">
+            <div class="text-xs font-extrabold text-rose-950 mb-1.5">🍒 阿里云 Qwen-Omni 云端真人声线（告别机器人音！模型填 <code>qwen3-omni-flash</code> 即生效）</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+              ${QWEN_OMNI_VOICES.map(v => `
+                <button onclick="state.qwenOmniVoice='${v.id}'; saveState(); showToast('🍒','已选阿里云真人声线：${v.id}'); openVoiceConfig('domestic');"
+                  class="p-2.5 rounded-xl border-2 text-left font-extrabold text-xs transition ${state.qwenOmniVoice===v.id ? 'bg-white border-rose-500 text-rose-950 shadow-sm' : 'bg-white/70 border-rose-100 text-slate-700'}">
+                  ${v.label} ${state.qwenOmniVoice===v.id ? '✓' : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <p class="text-[11px] text-emerald-900 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200 leading-relaxed">
+            💡 <strong>如果用的是纯文字模型（如 qwen4-max / DeepSeek）</strong>：下面选的本机声线立即生效！<strong>强烈建议在 Windows 电脑上改用系统自带的 Microsoft Edge 浏览器</strong>打开本网页，免费自带微软「晓晓」神经真人女声，比 Chrome 好听十倍！
           </p>
 
           <!-- 4 Style Presets -->
@@ -2809,7 +3004,7 @@ ${memList}
           <!-- Device Chinese Voices List -->
           <div>
             <div class="text-xs font-extrabold text-slate-700 mb-2">2. 选择本机发音人（共检测到 ${zhVoices.length} 个中文声线）</div>
-            <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+            <div class="space-y-1.5 max-h-40 overflow-y-auto pr-1">
               <div class="flex items-center gap-2 p-2.5 rounded-xl border-2 ${!state.domesticVoiceURI ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'}">
                 <button onclick="state.domesticVoiceURI=''; saveState(); previewDomesticVoice('', state.domesticRate, state.domesticPitch); openVoiceConfig('domestic');" class="flex-1 text-left font-extrabold text-xs text-slate-800">
                   🌟 智能优选最好听女声 ${!state.domesticVoiceURI ? '✓ 当前' : ''}
@@ -2887,7 +3082,7 @@ ${memList}
           <button onclick="state.aiEngine='domestic'; saveState(); openParentDashboard('domestic')"
             class="p-3 rounded-2xl border-2 text-left transition ${isDom ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
             <div class="font-extrabold text-sm">🇨🇳 国内直连（免外网）</div>
-            <div class="text-[11px] opacity-80 mt-0.5">极速不断线 · 支持通义/DeepSeek/硅基流动</div>
+            <div class="text-[11px] opacity-80 mt-0.5">极速不断线 · 支持阿里云真人语音</div>
           </button>
           <button onclick="state.aiEngine='gemini_live'; saveState(); openParentDashboard('gemini_live')"
             class="p-3 rounded-2xl border-2 text-left transition ${!isDom ? 'bg-indigo-50 border-indigo-500 text-indigo-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
@@ -2911,14 +3106,20 @@ ${memList}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-xs font-bold text-emerald-950 mb-1">模型名称（视觉可填 qwen3-vl-plus）</label>
-              <input id="d-model" type="text" value="${state.domesticModel || prov.model}" placeholder="如 qwen4-max / qwen-plus" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold" />
+              <label class="block text-xs font-bold text-emerald-950 mb-1">模型名称（填 qwen3-omni-flash 即享云端真人音！）</label>
+              <input id="d-model" type="text" value="${state.domesticModel || prov.model}" placeholder="推荐 qwen3-omni-flash" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-emerald-950 mb-1">接口地址 Base URL（已预设）</label>
               <input id="d-url" type="text" value="${state.domesticBaseUrl || prov.baseUrl}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs" />
             </div>
           </div>
+
+          <!-- 1-Click Qwen-Omni Real Human Cloud Voice Switch -->
+          <button onclick="document.getElementById('d-prov').value='qwen'; document.getElementById('d-model').value='qwen3-omni-flash'; document.getElementById('d-url').value='https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions'; showToast('🍒','已填入阿里云真人语音模型 qwen3-omni-flash！点「测试连通」或「保存」即可！');"
+            class="w-full py-2 px-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 font-extrabold text-xs hover:bg-rose-100 transition">
+            🍒 一键填入阿里云真人语音模型 <code>qwen3-omni-flash</code>（彻底告别 Chrome 机器人音！）
+          </button>
 
           <!-- Search & Thinking Switches -->
           <div class="grid grid-cols-2 gap-2 pt-0.5">
