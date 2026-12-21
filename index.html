@@ -797,7 +797,13 @@
             domesticProvider: prov,
             domesticKey: p.domesticKey || '',
             domesticModel: p.domesticModel || DOMESTIC_PROVIDERS[prov].model,
-            domesticBaseUrl: p.domesticBaseUrl || DOMESTIC_PROVIDERS[prov].baseUrl
+            domesticBaseUrl: p.domesticBaseUrl || DOMESTIC_PROVIDERS[prov].baseUrl,
+            domesticEnableSearch: p.domesticEnableSearch !== undefined ? Boolean(p.domesticEnableSearch) : true,
+            domesticEnableThinking: Boolean(p.domesticEnableThinking),
+            domesticVoiceURI: p.domesticVoiceURI || '',
+            domesticVoiceStyle: p.domesticVoiceStyle || 'sweet',
+            domesticRate: Number(p.domesticRate) || 1.02,
+            domesticPitch: Number(p.domesticPitch) || 1.08
           };
         }
       } catch (e) {}
@@ -805,7 +811,9 @@
         theme: 'forest', stars: 5, learnedChars: {}, memories: [], currentLessonIdx: 0, currentCharIdx: 0,
         apiKey: '', liveModel: GEMINI_LIVE_MODELS[0].id, voiceName: 'Leda',
         aiEngine: 'gemini_live', domesticProvider: 'zhipu', domesticKey: '',
-        domesticModel: DOMESTIC_PROVIDERS.zhipu.model, domesticBaseUrl: DOMESTIC_PROVIDERS.zhipu.baseUrl
+        domesticModel: DOMESTIC_PROVIDERS.zhipu.model, domesticBaseUrl: DOMESTIC_PROVIDERS.zhipu.baseUrl,
+        domesticEnableSearch: true, domesticEnableThinking: false,
+        domesticVoiceURI: '', domesticVoiceStyle: 'sweet', domesticRate: 1.02, domesticPitch: 1.08
       };
     }
 
@@ -1553,6 +1561,21 @@ ${memList}
       try { rec.start(); } catch (e) {}
     }
 
+    function buildDomesticPayload(endpoint, model, msgs, baseMaxTokens = 600) {
+      const payload = {
+        model,
+        messages: msgs,
+        temperature: 0.7,
+        max_tokens: state.domesticEnableThinking ? Math.max(1400, baseMaxTokens) : baseMaxTokens
+      };
+      // Aliyun DashScope / Qwen supports enable_thinking & enable_search natively
+      if (/aliyuncs\.com/i.test(endpoint) || /^qwen/i.test(model)) {
+        payload.enable_thinking = Boolean(state.domesticEnableThinking);
+        if (state.domesticEnableSearch) payload.enable_search = true;
+      }
+      return payload;
+    }
+
     async function sendDomesticTurn(userText, isSystemEvent = false) {
       if (!liveActive || activeEngineMode !== 'domestic') return;
       if (domesticBusy) return;
@@ -1560,7 +1583,7 @@ ${memList}
       try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); domesticRec = null; } } catch (e) {}
 
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
-      setLiveStatus('connected', `🟡 ${provName}正在思考...`);
+      setLiveStatus('connected', `🟡 ${provName}正在回复...`);
 
       const endpoint = (state.domesticBaseUrl || DOMESTIC_PROVIDERS[state.domesticProvider]?.baseUrl || '').trim();
       const model = (state.domesticModel || DOMESTIC_PROVIDERS[state.domesticProvider]?.model || '').trim();
@@ -1595,20 +1618,16 @@ ${memList}
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${apiKey}`
           },
-          body: JSON.stringify({
-            model,
-            messages: msgs,
-            temperature: 0.7,
-            max_tokens: 180
-          })
+          body: JSON.stringify(buildDomesticPayload(endpoint, model, msgs, 600))
         });
         if (!res.ok) {
           const errTxt = await res.text().catch(() => '');
           throw new Error(`HTTP ${res.status} ${errTxt.slice(0, 80)}`);
         }
         const data = await res.json();
-        const reply = (data.choices?.[0]?.message?.content || '').replace(/[*#`]/g, '').trim();
-        if (!reply) throw new Error('返回内容为空');
+        const rawContent = data.choices?.[0]?.message?.content || '';
+        const reply = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/[*#`]/g, '').trim();
+        if (!reply) throw new Error('返回内容为空（若开了深度思考请尝试关掉）');
 
         domesticHistory.push({ role: 'user', content: fullPrompt });
         domesticHistory.push({ role: 'assistant', content: reply });
@@ -1627,6 +1646,16 @@ ${memList}
       }
     }
 
+    function resolveDomesticVoice(lang = 'zh-CN') {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!lang.toLowerCase().startsWith('en') && state.domesticVoiceURI) {
+        const exact = voices.find(v => (v.voiceURI || v.name) === state.domesticVoiceURI || v.name === state.domesticVoiceURI);
+        if (exact) return exact;
+      }
+      return pickNaturalVoice(lang);
+    }
+
     function speakDomesticReply(text) {
       if (!liveActive || activeEngineMode !== 'domestic') return;
       const provName = (DOMESTIC_PROVIDERS[state.domesticProvider]?.name || '国内AI').split('（')[0];
@@ -1642,10 +1671,10 @@ ${memList}
       const u = new SpeechSynthesisUtterance(text);
       const isMostlyEn = (text.match(/[a-zA-Z]/g) || []).length > text.length * 0.45;
       u.lang = isMostlyEn ? 'en-US' : 'zh-CN';
-      const bestVoice = pickNaturalVoice(u.lang);
+      const bestVoice = resolveDomesticVoice(u.lang);
       if (bestVoice) u.voice = bestVoice;
-      u.rate = isMostlyEn ? 0.9 : 1.02;
-      u.pitch = 1.08;
+      u.rate = isMostlyEn ? 0.9 : (Number(state.domesticRate) || 1.02);
+      u.pitch = isMostlyEn ? 1.05 : (Number(state.domesticPitch) || 1.08);
 
       clearInterval(domesticLipInterval);
       domesticLipInterval = setInterval(() => {
@@ -1715,9 +1744,10 @@ ${memList}
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         u.lang = lang;
-        const bestVoice = pickNaturalVoice(lang);
+        const bestVoice = resolveDomesticVoice(lang);
         if (bestVoice) u.voice = bestVoice;
-        u.rate = lang.startsWith('en') ? 0.88 : 0.95; u.pitch = 1.08;
+        u.rate = lang.startsWith('en') ? 0.88 : (Number(state.domesticRate) || 0.96);
+        u.pitch = lang.startsWith('en') ? 1.05 : (Number(state.domesticPitch) || 1.08);
         window.speechSynthesis.speak(u);
       } catch (e) {}
     }
@@ -2704,21 +2734,127 @@ ${memList}
       `);
     }
 
-    function openVoiceConfig() {
+    const DOMESTIC_VOICE_STYLES = [
+      { id: 'sweet',  label: '🧚 甜美小仙女（推荐）', rate: 1.02, pitch: 1.15 },
+      { id: 'gentle', label: '🌸 温柔大姐姐',       rate: 0.96, pitch: 1.04 },
+      { id: 'lively', label: '🦊 活泼小伙伴',       rate: 1.08, pitch: 1.22 },
+      { id: 'warm',   label: '🐻 温暖故事熊',       rate: 0.92, pitch: 0.92 }
+    ];
+
+    function previewDomesticVoice(voiceURI, rate, pitch) {
+      if (!('speechSynthesis' in window)) { showToast('🔇', '当前浏览器不支持语音播报'); return; }
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance('一一你好呀！我是你的学习好伙伴，我们一起快乐学识字吧！');
+        u.lang = 'zh-CN';
+        const voices = window.speechSynthesis.getVoices() || [];
+        if (voiceURI) {
+          const v = voices.find(x => (x.voiceURI || x.name) === voiceURI || x.name === voiceURI);
+          if (v) u.voice = v;
+        } else {
+          const best = pickNaturalVoice('zh-CN');
+          if (best) u.voice = best;
+        }
+        u.rate = Number(rate) || 1.02;
+        u.pitch = Number(pitch) || 1.08;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function openVoiceConfig(tab = state.aiEngine === 'domestic' ? 'domestic' : 'gemini_live') {
+      const isDom = tab === 'domestic';
+      const allVoices = ('speechSynthesis' in window) ? (window.speechSynthesis.getVoices() || []) : [];
+      const zhVoices = allVoices.filter(v => /^zh/i.test(v.lang));
+      if (isDom && 'speechSynthesis' in window && !zhVoices.length) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          const root = document.getElementById('modal-root');
+          if (root && !root.classList.contains('hidden')) openVoiceConfig('domestic');
+        };
+      }
+
       openModal(`
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-extrabold">🎙️ 选择 Gemini Live 真人声线</h3>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xl font-extrabold">🎙️ 选择小老师声线（全模型通用）</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
-        <p class="text-xs text-slate-500 mb-3">选好后，下次拨通实时语音电话就会使用这个声音说话哦！</p>
+
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <button onclick="openVoiceConfig('domestic')" class="p-2.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm ${isDom ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            🇨🇳 国内模型通用声线
+          </button>
+          <button onclick="openVoiceConfig('gemini_live')" class="p-2.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm ${!isDom ? 'bg-purple-50 border-purple-500 text-purple-950' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+            🌐 Gemini Live 云端声线
+          </button>
+        </div>
+
+        ${isDom ? `
+        <div class="space-y-4">
+          <p class="text-xs text-emerald-800 bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+            ✨ 不管接阿里云通义千问、DeepSeek、硅基流动还是豆包，这里选的声线和音色都会<strong>立即生效</strong>！
+          </p>
+
+          <!-- 4 Style Presets -->
+          <div>
+            <div class="text-xs font-extrabold text-slate-700 mb-2">1. 一键选音色风格（点一下立刻试听）</div>
+            <div class="grid grid-cols-2 gap-2">
+              ${DOMESTIC_VOICE_STYLES.map(st => `
+                <button onclick="state.domesticVoiceStyle='${st.id}'; state.domesticRate=${st.rate}; state.domesticPitch=${st.pitch}; saveState(); previewDomesticVoice(state.domesticVoiceURI, ${st.rate}, ${st.pitch}); openVoiceConfig('domestic');"
+                  class="p-3 rounded-2xl border-2 text-left font-extrabold text-xs sm:text-sm transition ${state.domesticVoiceStyle===st.id ? 'bg-emerald-50 border-emerald-500 text-emerald-950' : 'bg-slate-50 border-slate-200 text-slate-700'}">
+                  ${st.label} ${state.domesticVoiceStyle===st.id ? '✓' : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Device Chinese Voices List -->
+          <div>
+            <div class="text-xs font-extrabold text-slate-700 mb-2">2. 选择本机发音人（共检测到 ${zhVoices.length} 个中文声线）</div>
+            <div class="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              <div class="flex items-center gap-2 p-2.5 rounded-xl border-2 ${!state.domesticVoiceURI ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'}">
+                <button onclick="state.domesticVoiceURI=''; saveState(); previewDomesticVoice('', state.domesticRate, state.domesticPitch); openVoiceConfig('domestic');" class="flex-1 text-left font-extrabold text-xs text-slate-800">
+                  🌟 智能优选最好听女声 ${!state.domesticVoiceURI ? '✓ 当前' : ''}
+                </button>
+                <button onclick="previewDomesticVoice('', state.domesticRate, state.domesticPitch)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold">🔊 试听</button>
+              </div>
+              ${zhVoices.map(v => {
+                const vid = (v.voiceURI || v.name).replace(/'/g, "\\'");
+                const active = state.domesticVoiceURI === (v.voiceURI || v.name);
+                return `
+                  <div class="flex items-center gap-2 p-2.5 rounded-xl border-2 ${active ? 'bg-emerald-50 border-emerald-500' : 'bg-white border-slate-200'}">
+                    <button onclick="state.domesticVoiceURI='${vid}'; saveState(); previewDomesticVoice('${vid}', state.domesticRate, state.domesticPitch); openVoiceConfig('domestic');" class="flex-1 text-left font-bold text-xs text-slate-800 truncate">
+                      ${v.name} <span class="text-[10px] text-slate-400">(${v.lang})</span> ${active ? '✓' : ''}
+                    </button>
+                    <button onclick="previewDomesticVoice('${vid}', state.domesticRate, state.domesticPitch)" class="px-2.5 py-1 rounded-lg bg-slate-50 border border-slate-200 text-xs font-bold shrink-0">🔊 试听</button>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Fine-tune Rate & Pitch -->
+          <div class="grid grid-cols-2 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">语速：${Number(state.domesticRate).toFixed(2)}x</label>
+              <input type="range" min="0.8" max="1.25" step="0.02" value="${state.domesticRate}"
+                onchange="state.domesticRate=Number(this.value); state.domesticVoiceStyle='custom'; saveState(); previewDomesticVoice(state.domesticVoiceURI, state.domesticRate, state.domesticPitch); openVoiceConfig('domestic');" class="w-full" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-slate-600 mb-1">音调：${Number(state.domesticPitch).toFixed(2)}</label>
+              <input type="range" min="0.85" max="1.3" step="0.02" value="${state.domesticPitch}"
+                onchange="state.domesticPitch=Number(this.value); state.domesticVoiceStyle='custom'; saveState(); previewDomesticVoice(state.domesticVoiceURI, state.domesticRate, state.domesticPitch); openVoiceConfig('domestic');" class="w-full" />
+            </div>
+          </div>
+        </div>
+        ` : `
+        <p class="text-xs text-slate-500 mb-3">选好后，下次拨通 Gemini Live 实时语音电话就会使用这个声音说话哦！</p>
         <div class="space-y-2">
           ${GEMINI_VOICES.map(v => `
-            <button onclick="state.voiceName='${v.id}'; saveState(); showToast('🎙️','已选声线：${v.id}'); openVoiceConfig();"
+            <button onclick="state.voiceName='${v.id}'; saveState(); showToast('🎙️','已选 Gemini 声线：${v.id}'); openVoiceConfig('gemini_live');"
               class="w-full p-3.5 rounded-2xl border-2 text-left font-extrabold text-sm transition ${state.voiceName===v.id?'bg-purple-50 border-purple-500 text-purple-950':'bg-slate-50 border-slate-200 text-slate-700'}">
               ${v.label} ${state.voiceName===v.id ? ' ✓ 当前选用' : ''}
             </button>
           `).join('')}
         </div>
+        `}
       `);
     }
 
@@ -2726,7 +2862,7 @@ ${memList}
       const a = 6 + Math.floor(Math.random() * 5), b = 5 + Math.floor(Math.random() * 6);
       openModal(`
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-extrabold">⚙️ 家长与 Gemini Live 设置</h3>
+          <h3 class="text-lg font-extrabold">⚙️ 家长与 AI 语音设置</h3>
           <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">✕</button>
         </div>
         <p class="text-sm text-slate-600 mb-4">防误触验证：请妈妈算一下 <strong>${a} + ${b} = ?</strong></p>
@@ -2751,7 +2887,7 @@ ${memList}
           <button onclick="state.aiEngine='domestic'; saveState(); openParentDashboard('domestic')"
             class="p-3 rounded-2xl border-2 text-left transition ${isDom ? 'bg-emerald-50 border-emerald-500 text-emerald-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
             <div class="font-extrabold text-sm">🇨🇳 国内直连（免外网）</div>
-            <div class="text-[11px] opacity-80 mt-0.5">极速不断线 · 支持智谱免费/通义/DeepSeek</div>
+            <div class="text-[11px] opacity-80 mt-0.5">极速不断线 · 支持通义/DeepSeek/硅基流动</div>
           </button>
           <button onclick="state.aiEngine='gemini_live'; saveState(); openParentDashboard('gemini_live')"
             class="p-3 rounded-2xl border-2 text-left transition ${!isDom ? 'bg-indigo-50 border-indigo-500 text-indigo-950 shadow-sm' : 'bg-slate-50 border-slate-200 text-slate-600'}">
@@ -2771,18 +2907,31 @@ ${memList}
           </div>
           <div>
             <label class="block text-xs font-bold text-emerald-950 mb-1">国内厂商 API Key（仅保存在本机浏览器）</label>
-            <input id="d-key" type="password" value="${state.domesticKey || ''}" placeholder="粘贴您的智谱 / 通义千问 / DeepSeek API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm" />
+            <input id="d-key" type="password" value="${state.domesticKey || ''}" placeholder="粘贴您的通义千问 / DeepSeek / 硅基流动 API Key..." class="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 bg-white text-sm" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-xs font-bold text-emerald-950 mb-1">模型名称（视觉可填 glm-4v-flash / qwen-vl-plus）</label>
-              <input id="d-model" type="text" value="${state.domesticModel || prov.model}" placeholder="如 glm-4-flash" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold" />
+              <label class="block text-xs font-bold text-emerald-950 mb-1">模型名称（视觉可填 qwen3-vl-plus）</label>
+              <input id="d-model" type="text" value="${state.domesticModel || prov.model}" placeholder="如 qwen4-max / qwen-plus" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs sm:text-sm font-bold" />
             </div>
             <div>
               <label class="block text-xs font-bold text-emerald-950 mb-1">接口地址 Base URL（已预设）</label>
               <input id="d-url" type="text" value="${state.domesticBaseUrl || prov.baseUrl}" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-xs" />
             </div>
           </div>
+
+          <!-- Search & Thinking Switches -->
+          <div class="grid grid-cols-2 gap-2 pt-0.5">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-emerald-200 cursor-pointer">
+              <input id="d-search" type="checkbox" ${state.domesticEnableSearch ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              <span class="text-xs font-extrabold text-emerald-950">🌐 联网搜索<span class="block text-[10px] font-normal text-slate-500">推荐开 · 可查实时知识</span></span>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-emerald-200 cursor-pointer">
+              <input id="d-think" type="checkbox" ${state.domesticEnableThinking ? 'checked' : ''} class="w-4 h-4 accent-emerald-600" />
+              <span class="text-xs font-extrabold text-emerald-950">🧠 深度思考<span class="block text-[10px] font-normal text-slate-500">推荐关 · 关掉秒回不卡</span></span>
+            </label>
+          </div>
+
           <div class="flex gap-2 pt-1">
             <button id="d-test-btn" onclick="testDomesticConnection()" class="px-4 py-3 rounded-xl bg-white border-2 border-emerald-300 text-emerald-800 font-extrabold text-xs sm:text-sm shrink-0">⚡ 测试连通</button>
             <button onclick="saveDomesticParentConfig()" class="flex-1 py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm shadow">💾 保存并启用国内直连</button>
@@ -2858,9 +3007,11 @@ ${memList}
       state.domesticKey = document.getElementById('d-key').value.trim();
       state.domesticModel = document.getElementById('d-model').value.trim();
       state.domesticBaseUrl = document.getElementById('d-url').value.trim();
+      state.domesticEnableSearch = Boolean(document.getElementById('d-search')?.checked);
+      state.domesticEnableThinking = Boolean(document.getElementById('d-think')?.checked);
       saveState();
       closeModal();
-      showToast('✅', '国内直连保存成功！不用开外网，点绿色连线按钮就能秒聊啦！');
+      showToast('✅', '国内直连保存成功！点「🎙️ 换声线」还能随时切换喜欢的好声音！');
     }
 
     async function testDomesticConnection() {
@@ -2869,6 +3020,8 @@ ${memList}
       const key = document.getElementById('d-key').value.trim();
       const model = document.getElementById('d-model').value.trim();
       const url = document.getElementById('d-url').value.trim();
+      state.domesticEnableSearch = Boolean(document.getElementById('d-search')?.checked);
+      state.domesticEnableThinking = Boolean(document.getElementById('d-think')?.checked);
       if (!key || !url || !model) {
         resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-rose-100 text-rose-800';
         resBox.textContent = '请先填好 API Key、模型名称和接口地址哦！';
@@ -2882,7 +3035,7 @@ ${memList}
         const resp = await fetch(url, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${key}` },
-          body: JSON.stringify({ model, messages: [{ role: 'user', content: '用一句话温柔跟6岁的一一打个招呼。' }], max_tokens: 40 })
+          body: JSON.stringify(buildDomesticPayload(url, model, [{ role: 'user', content: '用一句话温柔跟6岁的一一打个招呼。' }], 200))
         });
         if (!resp.ok) {
           const et = await resp.text().catch(() => '');
@@ -2890,7 +3043,8 @@ ${memList}
         }
         const data = await resp.json();
         const ms = Date.now() - t0;
-        const reply = data.choices?.[0]?.message?.content || '连接成功！';
+        const raw = data.choices?.[0]?.message?.content || '';
+        const reply = raw.replace(/<think>[\s\S]*?<\/think>/gi, '').trim() || '连接成功！';
         resBox.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-100 text-emerald-900';
         resBox.textContent = `✅ 连接成功（耗时 ${ms}ms）！AI 回复：“${reply.slice(0, 60)}”`;
       } catch (e) {
