@@ -1025,17 +1025,28 @@
 
     let domesticAbortCtrl = null;
 
-    function cleanForSpeech(text) {
+    function cleanForSpeech(text, allowEnglish = (currentView === 'english')) {
       let s = (text || '');
       // 1. Remove any leaked XML/tool_call/think blocks completely!
       s = s.replace(/<think>[\s\S]*?<\/think>/gi, '');
       s = s.replace(/<tool_call>[\s\S]*?<\/tool_call>/gi, '');
       s = s.replace(/<function[\s\S]*?<\/function>/gi, '');
       s = s.replace(/<[^>]+>/g, '');
-      // 2. Remove tone-marked Latin pinyin tokens (e.g., rén, nǐ, zhuǎ, tiān) so TTS NEVER reads them as English ("rain"/"knee")!
+      // 2. Remove tone-marked Latin pinyin tokens (e.g., rén, nǐ, zhuǎ, tiān)
       s = s.replace(/[（(\[\s]*[a-zA-ZüÜ]*[āáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ][a-zA-ZüÜāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜ]*[）)\]]*/g, '');
-      // 3. Remove markdown symbols & extra punctuation
-      s = s.replace(/[*#`_~]/g, '').replace(/[「」『』]/g, '').replace(/\s{2,}/g, ' ').replace(/，\s*，/g, '，').trim();
+      // 3. Outside English tab: convert any standalone Pinyin letters (b, p, m, f, zh, ch, ai, ei, ui...) to Chinese phonetic sound, and strip stray Latin letters so TTS NEVER reads English!
+      if (!allowEnglish) {
+        s = s.replace(/\b([a-zA-ZüÜ]{1,6})\b/g, (match, word) => {
+          const low = word.toLowerCase();
+          if (typeof PINYIN_SPEAK_MAP !== 'undefined' && PINYIN_SPEAK_MAP[low]) {
+            return PINYIN_SPEAK_MAP[low];
+          }
+          return '';
+        });
+        s = s.replace(/[a-zA-ZüÜ]+/g, '');
+      }
+      // 4. Remove markdown symbols & extra punctuation
+      s = s.replace(/[*#`_~]/g, '').replace(/[「」『』()（）\[\]]/g, '').replace(/\s{2,}/g, ' ').replace(/，\s*，/g, '，').replace(/^\s*[，。、]+/, '').trim();
       return s;
     }
 
@@ -1608,6 +1619,8 @@ ${memList}
       triggerLipSync(0);
     }
 
+    let lastAiSpokenText = '', lastAiEndAt = 0;
+
     function startDomesticSpeechLoop() {
       if (!liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
       if (holdToTalkMode && !isHoldingTalk) return;
@@ -1624,13 +1637,29 @@ ${memList}
       rec.interimResults = false;
       rec.maxAlternatives = 1;
 
+      rec.onstart = () => {
+        if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+          setLiveStatus('connected', holdToTalkMode ? '🎙️ 按住小鹿说话中...' : '👂 正在听一一说话...（请直接开口）');
+        }
+      };
+
       rec.onresult = (e) => {
         const transcript = (e.results?.[0]?.[0]?.transcript || '').trim();
-        if (!transcript || !liveActive || activeEngineMode !== 'domestic') return;
+        if (!transcript || !liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
+        // Echo filter: ignore if mic accidentally picked up tail of AI's own voice!
+        const normT = transcript.replace(/[，。！？、\s]/g, '');
+        const normAi = (lastAiSpokenText || '').replace(/[，。！？、\s]/g, '');
+        if (normT.length >= 2 && Date.now() - lastAiEndAt < 2500 && normAi.includes(normT)) {
+          return;
+        }
         lastUserActiveAt = Date.now();
         setLiveHeard(transcript);
-        tryHandleVoiceCommand(transcript);
-        sendDomesticTurn(transcript, false);
+        const handledCmd = tryHandleVoiceCommand(transcript);
+        if (handledCmd) {
+          sendDomesticTurn(`[屏幕同步] 已经按一一的要求切换到了新画面：${describeCurrentScreen()}。请用1到2句简短自然的话带她看新画面！`, true);
+        } else {
+          sendDomesticTurn(transcript, false);
+        }
       };
       rec.onerror = (e) => {
         if (!liveActive || activeEngineMode !== 'domestic') return;
@@ -1641,7 +1670,7 @@ ${memList}
       };
       rec.onend = () => {
         if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy && !holdToTalkMode) {
-          setTimeout(() => startDomesticSpeechLoop(), 280);
+          setTimeout(() => startDomesticSpeechLoop(), 500);
         }
       };
       try { rec.start(); } catch (e) {}
@@ -1778,16 +1807,18 @@ ${memList}
           domesticAbortCtrl = null;
           if (!liveActive || activeEngineMode !== 'domestic') return;
           if (gotAudio) {
+            lastAiSpokenText = cleanReply;
             // Wait until the last streamed audio chunk finishes playing, then resume listening
             const waitAudioEnd = setInterval(() => {
               if (!liveActive || activeEngineMode !== 'domestic' || activeSources.length === 0) {
                 clearInterval(waitAudioEnd);
                 isDomesticSpeaking = false;
+                lastAiEndAt = Date.now();
                 setInterruptVisible(false);
                 triggerLipSync(0);
                 if (liveActive && activeEngineMode === 'domestic') {
                   setLiveStatus('connected', `🟢 阿里云真人语音直连中（免外网·直接说话）`);
-                  if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 220);
+                  if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 750);
                 }
               }
             }, 150);
@@ -1820,7 +1851,7 @@ ${memList}
         if (!liveActive) return;
         showToast('⚠️', `国内接口调用失败：${err.message || '请检查 Key 与模型名'}`);
         setLiveStatus('connected', `🟢 ${provName}直连中（等待重说）`);
-        setTimeout(() => startDomesticSpeechLoop(), 800);
+        setTimeout(() => startDomesticSpeechLoop(), 900);
       }
     }
 
@@ -1844,6 +1875,7 @@ ${memList}
         startDomesticSpeechLoop();
         return;
       }
+      lastAiSpokenText = cleanText;
       isDomesticSpeaking = true;
       setInterruptVisible(true);
       setLiveStatus('connected', `🗣️ ${CHARACTERS[state.theme].short}正在说话...（点「停/打断」或空格可插话）`);
@@ -1865,12 +1897,13 @@ ${memList}
 
       const finishSpeak = () => {
         isDomesticSpeaking = false;
+        lastAiEndAt = Date.now();
         setInterruptVisible(false);
         clearInterval(domesticLipInterval); domesticLipInterval = null;
         triggerLipSync(0);
         if (liveActive && activeEngineMode === 'domestic') {
           setLiveStatus('connected', `🟢 ${provName}直连中（免外网·直接说话）`);
-          if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 250);
+          if (!holdToTalkMode) setTimeout(() => startDomesticSpeechLoop(), 750);
         }
       };
       u.onend = finishSpeak;
@@ -2732,7 +2765,7 @@ ${memList}
     }
     function playPinyin(py) {
       const zhSound = PINYIN_SPEAK_MAP[py] || py;
-      if (liveActive) sendScreenContextToLive(`一一刚刚点了汉语拼音「${py}」（小学语文标准呼读音读作“${zhSound}”，千万不要读成英文字母！），请用标准汉语拼音呼读音教她读一遍，并举一个可爱词语！`, true);
+      if (liveActive) sendScreenContextToLive(`一一刚刚点了拼音卡片，这个拼音的小学标准呼读音读作汉字“${zhSound}”。请直接用汉字“${zhSound}”温柔带她读一遍并举一个可爱词语，回复里绝对不要写任何英文字母！`, true);
       else fallbackSpeak(zhSound, 'zh-CN');
     }
     function readPoem() {
