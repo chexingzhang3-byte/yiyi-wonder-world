@@ -922,18 +922,21 @@
     let lastVoiceCmdAt = 0;
     function tryHandleVoiceCommand(text) {
       const t = (text || '').trim();
-      if (!t || Date.now() - lastVoiceCmdAt < 1800) return false;
+      if (!t || Date.now() - lastVoiceCmdAt < 1200) return false;
       let action = null;
-      if (/(下一课|下一节|第二节|去下课|下一关)/.test(t)) action = 'next_lesson';
-      else if (/(上一课|上一节)/.test(t)) action = 'prev_lesson';
-      else if (/(下一个字|下个字|换一个字|下一个|换一个)/.test(t)) action = 'next_char';
-      else if (/(上一个字|上个字|回去|上一个)/.test(t)) action = 'prev_char';
-      else if (/(写字|练字|描红|怎么写|教我写)/.test(t)) action = 'open_write';
+      // 1. Explicit module switching ALWAYS takes top priority (so "不学拼音了，教我认字" switches to hanzi!)
+      if (/(写字|练字|描红|怎么写|教我写)/.test(t)) action = 'open_write';
       else if (/(找字|寻字|玩游戏)/.test(t)) action = 'open_quiz';
-      else if (/(学数学|做数学|算术|数学题)/.test(t)) action = 'open_math';
-      else if (/(学英语|说英语|英文)/.test(t)) action = 'open_english';
-      else if (/(背古诗|读古诗|古诗)/.test(t)) action = 'open_poem';
-      else if (/(学拼音|读拼音|拼音表)/.test(t)) action = 'open_pinyin';
+      else if (/(认字|识字|学字|生字|十字|换到字)/.test(t) && !/不(学|要|认)(认字|识字|生字)/.test(t)) action = 'open_learn';
+      else if (/(英语|英文)/.test(t) && !/不(学|要)(英语|英文)/.test(t) && !/(下一个|换一个|换下)/.test(t)) action = 'open_english';
+      else if (/(数学|算术|算数)/.test(t) && !/不(学|要)(数学|算术)/.test(t)) action = 'open_math';
+      else if (/(古诗|背诗|读诗)/.test(t) && !/不(学|背)(古诗|诗)/.test(t)) action = 'open_poem';
+      else if (/(拼音)/.test(t) && !/不(学|要|读)拼音/.test(t)) action = 'open_pinyin';
+      // 2. Lesson / item navigation (context-aware across Hanzi, Pinyin, English, Math, Poems!)
+      else if (/(下一课|下一节|第二节|去下课|下一关)/.test(t)) action = 'next_lesson';
+      else if (/(上一课|上一节)/.test(t)) action = 'prev_lesson';
+      else if (/(下一个|下个|换一个|换下|换词|下一题|下一个词|继续往下|继续吧|继续啊)/.test(t)) action = 'next_item';
+      else if (/(上一个|上个|回去|前一)/.test(t)) action = 'prev_item';
       else if (/(看笔顺|笔顺动画|示范写)/.test(t) && currentView === 'hanzi' && hanziMode === 'write') {
         lastVoiceCmdAt = Date.now();
         playStrokeAnimationWithVoice();
@@ -951,9 +954,62 @@
       return false;
     }
 
+    function syncScreenFromAiReply(replyText) {
+      const r = (replyText || '').trim();
+      if (!r) return;
+      // Auto-sync Pinyin card when AI verbally moves to the next Pinyin (e.g. "下一个是坡" / "看第三个摸")
+      if (currentView === 'chinese_more' && chineseMoreTab === 'pinyin' && typeof PINYIN_DRILL_LIST !== 'undefined') {
+        const nextIdx = (pinyinDrillIdx + 1) % PINYIN_DRILL_LIST.length;
+        const nextPy = PINYIN_DRILL_LIST[nextIdx];
+        const nextZh = PINYIN_SPEAK_MAP[nextPy];
+        if (nextZh && /(下一个|第二个|第三个|第四个|往下|接着学|来试试)/.test(r) && r.includes(nextZh)) {
+          pinyinDrillIdx = nextIdx;
+          renderStage();
+        }
+      }
+    }
+
     function executeAppControlAction(action) {
-      if (action === 'next_char') { nextChar(true); return `已翻到下一个字：${describeCurrentScreen()}`; }
-      if (action === 'prev_char') { prevChar(true); return `已回到上一个字：${describeCurrentScreen()}`; }
+      if (action === 'next_item' || action === 'next_char') {
+        if (currentView === 'chinese_more' && chineseMoreTab === 'pinyin') {
+          pinyinDrillIdx = (pinyinDrillIdx + 1) % PINYIN_DRILL_LIST.length;
+          renderStage();
+          return `已切换到下一个拼音：${describeCurrentScreen()}`;
+        }
+        if (currentView === 'chinese_more' && chineseMoreTab === 'poem') {
+          poemIdx = (poemIdx + 1) % GRADE1_POEMS.length;
+          renderStage();
+          return `已切换到下一首古诗：${describeCurrentScreen()}`;
+        }
+        if (currentView === 'english') {
+          enTab = 'phonics';
+          enPhonicsIdx = (enPhonicsIdx + 1) % EN_PHONICS.length;
+          renderStage();
+          return `已切换到下一个英语单词：${describeCurrentScreen()}`;
+        }
+        if (currentView === 'math') {
+          currentMathProblem = generateMathProblem(mathIdx);
+          renderStage();
+          return `已换了一道新数学题：${describeCurrentScreen()}`;
+        }
+        nextChar(true);
+        return `已翻到下一个字：${describeCurrentScreen()}`;
+      }
+      if (action === 'prev_item' || action === 'prev_char') {
+        if (currentView === 'chinese_more' && chineseMoreTab === 'pinyin') {
+          pinyinDrillIdx = (pinyinDrillIdx - 1 + PINYIN_DRILL_LIST.length) % PINYIN_DRILL_LIST.length;
+          renderStage();
+          return `已回到上一个拼音：${describeCurrentScreen()}`;
+        }
+        if (currentView === 'english') {
+          enTab = 'phonics';
+          enPhonicsIdx = (enPhonicsIdx - 1 + EN_PHONICS.length) % EN_PHONICS.length;
+          renderStage();
+          return `已回到上一个英语单词：${describeCurrentScreen()}`;
+        }
+        prevChar(true);
+        return `已回到上一个字：${describeCurrentScreen()}`;
+      }
       if (action === 'next_lesson') { goToNextLesson(true); return `已进入下一课：${describeCurrentScreen()}`; }
       if (action === 'prev_lesson') {
         if (state.currentLessonIdx > 0) { state.currentLessonIdx--; state.currentCharIdx = 0; hanziMode = 'learn'; currentView = 'hanzi'; lessonClearBanner = null; saveState(); renderStage(); }
@@ -961,13 +1017,13 @@
       }
       if (action === 'open_write') { currentView = 'hanzi'; hanziMode = 'write'; renderStage(); updateChrome(); return `已打开手指描红画板：${describeCurrentScreen()}`; }
       if (action === 'open_quiz') { currentView = 'hanzi'; hanziMode = 'quiz'; prepareHanziQuiz(); renderStage(); updateChrome(); return `已打开听音寻字游戏：${describeCurrentScreen()}`; }
-      if (action === 'open_learn') { currentView = 'hanzi'; hanziMode = 'learn'; renderStage(); updateChrome(); return `已回到认字故事卡片：${describeCurrentScreen()}`; }
+      if (action === 'open_learn') { currentView = 'hanzi'; hanziMode = 'learn'; renderStage(); updateChrome(); return `已切换到识字卡片：${describeCurrentScreen()}`; }
       if (action === 'open_math') { currentView = 'math'; renderStage(); updateChrome(); return `已切换到趣味数学：${describeCurrentScreen()}`; }
       if (action === 'next_math') { currentView = 'math'; currentMathProblem = generateMathProblem(mathIdx); renderStage(); updateChrome(); return `已换了一道新数学题：${describeCurrentScreen()}`; }
-      if (action === 'open_english') { currentView = 'english'; renderStage(); updateChrome(); return `已切换到快乐英语：${describeCurrentScreen()}`; }
+      if (action === 'open_english') { currentView = 'english'; enTab = 'phonics'; renderStage(); updateChrome(); return `已切换到快乐英语：${describeCurrentScreen()}`; }
       if (action === 'open_poem') { currentView = 'chinese_more'; chineseMoreTab = 'poem'; renderStage(); updateChrome(); return `已切换到必背古诗：${describeCurrentScreen()}`; }
       if (action === 'next_poem') { currentView = 'chinese_more'; chineseMoreTab = 'poem'; poemIdx = (poemIdx + 1) % GRADE1_POEMS.length; renderStage(); updateChrome(); return `已翻到下一首古诗：${describeCurrentScreen()}`; }
-      if (action === 'open_pinyin') { currentView = 'chinese_more'; chineseMoreTab = 'pinyin'; renderStage(); updateChrome(); return `已切换到一年级拼音全表`; }
+      if (action === 'open_pinyin') { currentView = 'chinese_more'; chineseMoreTab = 'pinyin'; renderStage(); updateChrome(); return `已切换到拼音带读：${describeCurrentScreen()}`; }
       if (action === 'open_home') { currentView = 'home'; renderStage(); updateChrome(); return `已回到今日探险主页`; }
       return `当前画面：${describeCurrentScreen()}`;
     }
@@ -1086,12 +1142,17 @@
       if (forDomestic) {
         return `你是“${ch.name}”，是 5 岁半女孩「一一」聪明、有逻辑、像真人一样的语音陪教老师。
 
+【《一一奇幻课堂》备课总纲（你已提前备好课）】
+- 本课堂专为河北衡水即将上一年级的一一打造，共 5 大板块：① 一年级识字690字（听故事认字/米字格描红/找字游戏） ② 拼音一对一带读与必背古诗 ③ 同步趣味数学 ④ 快乐英语自然拼读 ⑤ 专属记忆本。
+- 每次对话前系统都会把【一一此刻屏幕】的完整课本卡片（当前生字/组词/故事、或当前高亮拼音/顺口溜、或当前英语单词）递给你。你必须严格照着屏幕上的当前内容教，**绝不瞎猜、绝不自己停留在旧页面**！
+- 一一说“换一个/下一个/学拼音/认字/学英语/学数学”时，系统会自动切画面，你必须立刻顺着新画面开始带读，绝不挽留旧内容！
+
 【铁律（必须严格遵守）】
 1. 先听懂对方说什么，再精准回应：
    - 严禁答非所问、严禁自说自话、严禁上来就背模板废话！
-   - 对方问什么、纠正你什么，立刻顺着对方的话真正接住并回答；每次只说 1～2 句精炼自然的口语（20～45 字），说完把话筒让给对方。
+   - 教拼音/生字/英语时，直接示范读音并停下来等一一跟读；每次只说 1～2 句精炼自然的口语（20～45 字），说完把话筒让给对方。
 2. 汉语拼音绝对不能读成英文（红线！）：
-   - 回复里**绝对禁止**出现任何英文字母或拉丁拼音（绝不能写 b、p、m、f、d、t、n、l、rén、nǐ、tiān 等）！
+   - 非英语板块回复里**绝对禁止**出现任何英文字母或拉丁拼音（绝不能写 b、p、m、f、d、t、n、l、rén、nǐ 等）！
    - 教拼音声母时，必须直接用小学标准呼读音汉字：波、坡、摸、佛、得、特、讷、勒、哥、科、喝、基、欺、希、知、吃、诗、日、资、雌、思、衣、乌；教生字时直接写汉字和组词（如“人，人民的人”）。
    - **绝对禁止**输出任何尖括号标签、代码、函数名或星号。
 3. 严格判对错，绝不无脑夸：
@@ -1534,17 +1595,19 @@ ${memList}
         src.connect(bargeAnalyser);
         const buf = new Float32Array(bargeAnalyser.fftSize);
         bargeHits = 0;
+        const bargeStartedAt = Date.now();
         bargeTimer = setInterval(() => {
           if (!liveActive || activeEngineMode !== 'domestic') return;
           if (!isDomesticSpeaking && activeSources.length === 0) { bargeHits = 0; return; }
+          if (Date.now() - bargeStartedAt < 450) { bargeHits = 0; return; }
           bargeAnalyser.getFloatTimeDomainData(buf);
           let sum = 0;
           for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
           const rms = Math.sqrt(sum / buf.length);
-          // Hardware AEC cancels speaker output; sustained rms > 0.085 means human started speaking!
-          if (rms > 0.085) {
+          // Hardware AEC cancels speaker output; sustained rms > 0.13 (~220ms) means user intentionally spoke up!
+          if (rms > 0.13) {
             bargeHits++;
-            if (bargeHits >= 3) {
+            if (bargeHits >= 4) {
               bargeHits = 0;
               interruptAiSpeech(true);
             }
@@ -1623,10 +1686,44 @@ ${memList}
       try { if (domesticRec) { domesticRec.onend = null; domesticRec.abort(); } } catch (e) {}
       const rec = new SR();
       domesticRec = rec;
-      rec.lang = currentView === 'english' ? 'en-US' : 'zh-CN';
+      // Always keep zh-CN so Chinese voice commands NEVER break on the English tab (zh-CN also hears simple English like cat/dog!)
+      rec.lang = 'zh-CN';
       rec.continuous = false;
-      rec.interimResults = false;
+      rec.interimResults = true;
       rec.maxAlternatives = 1;
+
+      let committed = false;
+      let latestInterim = '';
+      let interimTimer = null;
+
+      function commitTranscript(rawText) {
+        const transcript = (rawText || '').trim();
+        if (committed || !transcript || !liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
+        committed = true;
+        clearTimeout(interimTimer); interimTimer = null;
+        try { rec.onend = null; rec.stop(); } catch (e) {}
+        // Echo filter: ignore if mic accidentally picked up tail of AI's own voice
+        const normT = transcript.replace(/[，。！？、\s]/g, '');
+        const normAi = (lastAiSpokenText || '').replace(/[，。！？、\s]/g, '');
+        if (normT.length >= 2 && lastAiEndAt > 0 && Date.now() - lastAiEndAt < 2200 && normAi.includes(normT)) {
+          if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
+            setTimeout(() => startDomesticSpeechLoop(), 180);
+          }
+          return;
+        }
+        lastUserActiveAt = Date.now();
+        setLiveHeard(transcript);
+        const handledCmd = tryHandleVoiceCommand(transcript);
+        if (handledCmd) {
+          const isEn = currentView === 'english';
+          const syncPrompt = isEn
+            ? `[屏幕同步] 已按要求切换到新画面：${describeCurrentScreen()}。请用1句简短自然的话直接开始带一一读当前这个英语单词！`
+            : `[屏幕同步] 已按要求切换到新画面：${describeCurrentScreen()}。请不要寒暄废话，直接用1句简短自然的话开始带一一读屏幕上的当前内容（绝不写任何英文字母或拉丁拼音）！`;
+          sendDomesticTurn(syncPrompt, true);
+        } else {
+          sendDomesticTurn(transcript, false);
+        }
+      }
 
       rec.onstart = () => {
         if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
@@ -1635,24 +1732,29 @@ ${memList}
       };
 
       rec.onresult = (e) => {
-        const transcript = (e.results?.[0]?.[0]?.transcript || '').trim();
-        if (!transcript || !liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
-        // Echo filter: ignore if mic accidentally picked up tail of AI's own voice
-        const normT = transcript.replace(/[，。！？、\s]/g, '');
-        const normAi = (lastAiSpokenText || '').replace(/[，。！？、\s]/g, '');
-        if (normT.length >= 2 && lastAiEndAt > 0 && Date.now() - lastAiEndAt < 2500 && normAi.includes(normT)) {
+        if (committed || !liveActive || activeEngineMode !== 'domestic' || isDomesticSpeaking || domesticBusy) return;
+        let finalStr = '', interimStr = '';
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const piece = (e.results[i][0]?.transcript || '').trim();
+          if (e.results[i].isFinal) finalStr += piece;
+          else interimStr += piece;
+        }
+        if (finalStr) {
+          commitTranscript(finalStr);
           return;
         }
-        lastUserActiveAt = Date.now();
-        setLiveHeard(transcript);
-        const handledCmd = tryHandleVoiceCommand(transcript);
-        if (handledCmd) {
-          sendDomesticTurn(`[屏幕同步] 已经按要求切换到了新画面：${describeCurrentScreen()}。请用1句简短自然的话带她看新画面，绝不写任何英文字母或拼音！`, true);
-        } else {
-          sendDomesticTurn(transcript, false);
+        if (interimStr) {
+          latestInterim = interimStr;
+          setLiveHeard(interimStr + '…');
+          clearTimeout(interimTimer);
+          // Fast-commit short single-syllable Pinyin/English (波/坡/摸/cat) after 750ms pause so Chrome never drops them!
+          interimTimer = setTimeout(() => {
+            if (!committed && latestInterim) commitTranscript(latestInterim);
+          }, 750);
         }
       };
       rec.onerror = (e) => {
+        clearTimeout(interimTimer);
         if (!liveActive || activeEngineMode !== 'domestic') return;
         if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
           showToast('🎤', '请允许浏览器使用麦克风权限哦！');
@@ -1660,8 +1762,13 @@ ${memList}
         }
       };
       rec.onend = () => {
+        clearTimeout(interimTimer);
+        if (!committed && latestInterim) {
+          commitTranscript(latestInterim);
+          return;
+        }
         if (liveActive && activeEngineMode === 'domestic' && !isDomesticSpeaking && !domesticBusy) {
-          setTimeout(() => startDomesticSpeechLoop(), 280);
+          setTimeout(() => startDomesticSpeechLoop(), 180);
         }
       };
       try { rec.start(); } catch (e) {}
@@ -1791,6 +1898,7 @@ ${memList}
             }
           }
           const cleanReply = cleanForSpeech(fullReply) || '好的，一一我们继续吧！';
+          syncScreenFromAiReply(cleanReply);
           domesticHistory.push({ role: 'user', content: fullPrompt });
           domesticHistory.push({ role: 'assistant', content: cleanReply });
           if (domesticHistory.length > 12) domesticHistory = domesticHistory.slice(-12);
@@ -1825,6 +1933,7 @@ ${memList}
         const rawContent = data.choices?.[0]?.message?.content || '';
         const reply = cleanForSpeech(rawContent);
         if (!reply) throw new Error('返回内容为空（若开了深度思考请尝试关掉）');
+        syncScreenFromAiReply(reply);
 
         domesticHistory.push({ role: 'user', content: fullPrompt });
         domesticHistory.push({ role: 'assistant', content: reply });
@@ -1929,21 +2038,38 @@ ${memList}
     }
 
     function describeCurrentScreen() {
-      if (currentView === 'home') return '今日探险主页（查看学习进度）';
+      if (currentView === 'home') return '今日探险主页（一一奇幻课堂包含5大板块：一年级识字690字、拼音带读与古诗、同步趣味数学、快乐英语启蒙、米字格手指写字）';
       if (currentView === 'hanzi') {
         const ls = GRADE1_LESSONS[state.currentLessonIdx] || GRADE1_LESSONS[0];
         const ch = ls.chars[state.currentCharIdx] || ls.chars[0];
         const safeTitle = speakSafeTitle(ls.title);
         const readWord = getAccurateCharRead(ch);
-        return `一年级语文识字《${safeTitle}》，当前生字是「${ch.ch}」（标准读作：${readWord}），正在「${hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏'}」`;
+        const wordsStr = Array.isArray(ch.words) && ch.words.length ? `，组词：${ch.words.join('、')}` : '';
+        const storyStr = ch.story ? `，绘本小故事：${ch.story}` : '';
+        const modeName = hanziMode === 'learn' ? '听故事认字' : hanziMode === 'write' ? '米字格手指描红' : '听音寻字游戏';
+        return `一年级语文识字《${safeTitle}》（第 ${state.currentCharIdx + 1}/${ls.chars.length} 字），当前生字「${ch.ch}」（标准读作：${readWord}${wordsStr}${storyStr}），正在「${modeName}」`;
       }
-      if (currentView === 'chinese_more') return chineseMoreTab === 'pinyin' ? '一年级汉语拼音全表（请一律用小学标准汉字呼读音：波坡摸佛、得特讷勒）' : `必背古诗《${GRADE1_POEMS[poemIdx].title}》`;
+      if (currentView === 'chinese_more') {
+        if (chineseMoreTab === 'pinyin') {
+          const curPy = (typeof PINYIN_DRILL_LIST !== 'undefined' ? PINYIN_DRILL_LIST[pinyinDrillIdx] : 'b') || 'b';
+          const curZh = PINYIN_SPEAK_MAP[curPy] || curPy;
+          const curRhyme = (typeof PINYIN_RHYMES !== 'undefined' && PINYIN_RHYMES[curPy]) ? `，顺口溜：${PINYIN_RHYMES[curPy]}` : '';
+          const nextPy = (typeof PINYIN_DRILL_LIST !== 'undefined' ? PINYIN_DRILL_LIST[(pinyinDrillIdx + 1) % PINYIN_DRILL_LIST.length] : 'p') || 'p';
+          const nextZh = PINYIN_SPEAK_MAP[nextPy] || nextPy;
+          return `一年级汉语拼音一对一带读（第 ${pinyinDrillIdx + 1}/${PINYIN_DRILL_LIST.length} 个），当前屏幕上高亮的拼音读作汉字「${curZh}」${curRhyme}，下一个拼音读作「${nextZh}」（回复里绝不写任何英文字母！）`;
+        }
+        const p = GRADE1_POEMS[poemIdx] || GRADE1_POEMS[0];
+        return `一年级必背古诗《${p.title}》（${p.author}）：${p.lines.join('，')}`;
+      }
       if (currentView === 'math') {
         if (!currentMathProblem) currentMathProblem = generateMathProblem(mathIdx);
         return `一年级同步数学（${currentMathProblem.unit}）：${currentMathProblem.q}`;
       }
-      if (currentView === 'english') return `快乐英语启蒙（${enTab === 'abc' ? '26字母自然拼读表' : enTab === 'phonics' ? '自然拼读 ' + EN_PHONICS[enPhonicsIdx % EN_PHONICS.length].word : enTab === 'listen' ? '听音辨图' : '外教实时对话'}）`;
-      return '奇幻课堂';
+      if (currentView === 'english') {
+        const w = EN_PHONICS[enPhonicsIdx % EN_PHONICS.length];
+        return `快乐英语启蒙（${enTab === 'abc' ? '26字母自然拼读表' : enTab === 'phonics' ? `自然拼读第 ${enPhonicsIdx + 1}/${EN_PHONICS.length} 词：${w.word}（${w.cn}）` : enTab === 'listen' ? '听音辨图' : '外教实时对话'}）`;
+      }
+      return '一一的奇幻课堂';
     }
 
     function fallbackSpeak(text, lang = 'zh-CN') {
